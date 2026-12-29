@@ -13,9 +13,9 @@
 ; their meaning at the beginning of the functions's execution.
 PrintBCDNumber::
 	ld b, c ; save flags in b
-	res BIT_LEADING_ZEROES, c
-	res BIT_LEFT_ALIGN, c
-	res BIT_MONEY_SIGN, c ; c now holds the length
+	ld a, c
+	and $1f
+	ld c, a ; c now holds the length
 	bit BIT_MONEY_SIGN, b
 	jr z, .loop
 	bit BIT_LEADING_ZEROES, b
@@ -51,7 +51,6 @@ PrintBCDNumber::
 
 PrintBCDDigit::
 	and $f
-	and a
 	jr z, .zeroDigit
 .nonzeroDigit
 	bit BIT_LEADING_ZEROES, b

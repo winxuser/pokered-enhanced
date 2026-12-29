@@ -17,13 +17,13 @@ HandleMenuInput_::
 	call PlaceMenuCursor
 	call Delay3
 .loop2
-	push hl
 	ld a, [wPartyMenuAnimMonEnabled]
 	and a ; is it a pokemon selection menu?
 	jr z, .getJoypadState
+	push hl
 	farcall AnimatePartyMon ; shake mini sprite of selected pokemon
-.getJoypadState
 	pop hl
+.getJoypadState
 	call JoypadLowSensitivity
 	ldh a, [hJoyFiltered]
 	and a ; was a key pressed?

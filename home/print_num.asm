@@ -131,67 +131,32 @@ ENDM
 ; Divide by the current decimal place.
 ; Print the quotient, and keep the modulus.
 	ld c, 0
+	push hl ; preserve the destination while subtracting
 .loop
-	ldh a, [hPowerOf10]
-	ld b, a
-	ldh a, [hNumToPrint]
-	ldh [hSavedNumToPrint], a
-	cp b
-	jr c, .underflow0
-	sub b
-	ldh [hNumToPrint], a
-	ldh a, [hPowerOf10 + 1]
-	ld b, a
-	ldh a, [hNumToPrint + 1]
-	ldh [hSavedNumToPrint + 1], a
-	cp b
-	jr nc, .noborrow1
-
-	ldh a, [hNumToPrint]
-	or 0
-	jr z, .underflow1
-	dec a
-	ldh [hNumToPrint], a
-	ldh a, [hNumToPrint + 1]
-.noborrow1
-
-	sub b
-	ldh [hNumToPrint + 1], a
-	ldh a, [hPowerOf10 + 2]
-	ld b, a
+	; Subtract from least to most significant byte, propagating the
+	; borrow. Only store the result if the entire subtraction succeeds.
+	ld hl, hPowerOf10 + 2
 	ldh a, [hNumToPrint + 2]
-	ldh [hSavedNumToPrint + 2], a
-	cp b
-	jr nc, .noborrow2
-
+	sub [hl]
+	ld e, a
+	dec hl
 	ldh a, [hNumToPrint + 1]
-	and a
-	jr nz, .borrowed
-
+	sbc [hl]
+	ld b, a
+	dec hl
 	ldh a, [hNumToPrint]
-	and a
-	jr z, .underflow2
-	dec a
+	sbc [hl]
+	jr c, .underflow
 	ldh [hNumToPrint], a
-	xor a
-.borrowed
-
-	dec a
+	ld a, b
 	ldh [hNumToPrint + 1], a
-	ldh a, [hNumToPrint + 2]
-.noborrow2
-	sub b
+	ld a, e
 	ldh [hNumToPrint + 2], a
 	inc c
 	jr .loop
 
-.underflow2
-	ldh a, [hSavedNumToPrint + 1]
-	ldh [hNumToPrint + 1], a
-.underflow1
-	ldh a, [hSavedNumToPrint]
-	ldh [hNumToPrint], a
-.underflow0
+.underflow
+	pop hl
 	ldh a, [hPastLeadingZeros]
 	or c
 	jr z, .PrintLeadingZero

@@ -11,7 +11,6 @@ PrintLetterDelay::
 	push hl
 	push de
 	push bc
-	ld a, [wLetterPrintingDelayFlags]
 	bit BIT_FAST_TEXT_DELAY, a
 	jr z, .waitOneFrame
 	ld a, [wOptions]
@@ -24,11 +23,8 @@ PrintLetterDelay::
 .checkButtons
 	call Joypad
 	ldh a, [hJoyHeld]
-; check A button
 	bit B_PAD_A, a
-	jr z, .checkBButton
-	jr .endWait
-.checkBButton
+	jr nz, .endWait
 	bit B_PAD_B, a
 	jr z, .buttonsNotPressed
 .endWait
