@@ -132,18 +132,12 @@ UncompressSpriteDataLoop::
 	ld e, l
 	ld d, h
 .writeZerosLoop
-	ld b, e
-	xor a                      ; write 00 to buffer
-	call WriteSpriteBitsToBuffer
-	ld e, b
+	; The output uses OR writes, so ORing zero never changes the buffer.
+	; Still advance every position: this routine also detects chunk endings.
 	call MoveToNextBufferPosition
 	dec de
 	ld a, d
-	and a
-	jr nz, .continueLoop
-	ld a, e
-	and a
-.continueLoop
+	or e
 	jr nz, .writeZerosLoop
 	jr .readNextInput
 
@@ -229,10 +223,10 @@ WriteSpriteBitsToBuffer::
 .offset2
 	swap e
 .offset0
-	ld a, [wSpriteOutputPtr]
+	ld hl, wSpriteOutputPtr
+	ld a, [hli]
+	ld h, [hl]
 	ld l, a
-	ld a, [wSpriteOutputPtr+1]
-	ld h, a
 	ld a, [hl]
 	or e
 	ld [hl], a
@@ -256,10 +250,10 @@ ReadNextInputBit::
 
 ; reads next byte from input stream and returns it in a
 ReadNextInputByte::
-	ld a, [wSpriteInputPtr]
+	ld hl, wSpriteInputPtr
+	ld a, [hli]
+	ld h, [hl]
 	ld l, a
-	ld a, [wSpriteInputPtr+1]
-	ld h, a
 	ld a, [hli]
 	ld b, a
 	ld a, l
@@ -327,10 +321,11 @@ SpriteDifferentialDecode::
 	ld [wSpriteDecodeTable1Ptr+1], a
 	ld e, $0                          ; last decoded nybble, initialized to 0
 .decodeNextByteLoop
-	ld a, [wSpriteOutputPtr]
+	ld hl, wSpriteOutputPtr
+	ld a, [hli]
+	ld h, [hl]
 	ld l, a
-	ld a, [wSpriteOutputPtr+1]
-	ld h, a
+	push hl ; preserve the data pointer across the two table lookups
 	ld a, [hl]
 	ld b, a
 	swap a
@@ -343,11 +338,7 @@ SpriteDifferentialDecode::
 	call DifferentialDecodeNybble     ; decode low nybble
 	or d
 	ld b, a
-	ld a, [wSpriteOutputPtr]
-	ld l, a
-	ld a, [wSpriteOutputPtr+1]
-	ld h, a
-	ld a, b
+	pop hl
 	ld [hl], a                        ; write back decoded data
 	ld a, [wSpriteHeight]
 	add l                             ; move on to next column
@@ -486,10 +477,11 @@ XorSpriteChunks::
 	ld e, a
 	ld a, [wSpriteOutputPtrCached+1]
 	ld d, a
-.xorChunksLoop
 	ld a, [wSpriteFlipped]
 	and a
-	jr z, .notFlipped
+	jr z, .unflippedChunks
+.xorChunksLoop
+	; Flipped sprites still use the original per-byte bit reversal.
 	push de
 	ld a, [de]
 	ld b, a
@@ -504,7 +496,6 @@ XorSpriteChunks::
 	or c
 	pop de
 	ld [de], a
-.notFlipped
 	ld a, [hli]
 	ld b, a
 	ld a, [de]
@@ -529,6 +520,40 @@ XorSpriteChunks::
 	jr nz, .xorChunksLoop               ; test if all columns finished
 	xor a
 	ld [wSpriteCurPosX], a
+	ret
+
+.unflippedChunks
+	; Both planes are stored contiguously in column order. Keep the
+	; inner row/column counters in registers rather than WRAM.
+	push bc ; preserve C, as the unflipped path did previously
+	ld a, [wSpriteWidth]
+	rrca
+	rrca
+	rrca ; width in tiles (the byte is always a multiple of 8)
+	and a
+	jr nz, .widthReady
+	ld a, 32 ; retain the original wrap behavior if width is zero
+.widthReady
+	ld b, a
+.columnLoop
+	ld a, [wSpriteHeight]
+	ld c, a
+.byteLoop
+	ld a, [de]
+	xor [hl]
+	inc hl
+	ld [de], a
+	inc de
+	dec c
+	jr nz, .byteLoop
+	dec b
+	jr nz, .columnLoop
+	pop bc
+	ld a, [wSpriteWidth]
+	ld b, a ; same final B as the original loop
+	xor a
+	ld [wSpriteCurPosX], a
+	ld [wSpriteCurPosY], a
 	ret
 
 ; reverses the bits in the nybble given in register a

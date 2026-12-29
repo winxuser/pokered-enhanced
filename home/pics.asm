@@ -96,12 +96,20 @@ AlignSpriteDataCentered::
 .columnLoop
 	push af
 	push hl
-	ldh a, [hSpriteHeight]
+	ldh a, [hSpriteHeight] ; height is a multiple of 8 bytes
+	rrca
+	rrca
+	and a
+	jr nz, .heightReady
+	ld a, 64 ; preserve the old 256-byte wrap if height is zero
+.heightReady
 	ld c, a
 .columnInnerLoop
+REPT 4
 	ld a, [de]
 	inc de
 	ld [hli], a
+ENDR
 	dec c
 	jr nz, .columnInnerLoop
 	pop hl
@@ -115,14 +123,8 @@ AlignSpriteDataCentered::
 ; fills the sprite buffer (pointed to in hl) with zeros
 ZeroSpriteBuffer::
 	ld bc, SPRITEBUFFERSIZE
-.nextByteLoop
 	xor a
-	ld [hli], a
-	dec bc
-	ld a, b
-	or c
-	jr nz, .nextByteLoop
-	ret
+	jp FillMemory
 
 ; combines the (7*7 tiles, 1bpp) sprite chunks in buffer 0 and 1 into a 2bpp sprite located in buffer 1 through 2
 ; in the resulting sprite, the rows of the two source sprites are interlaced
@@ -134,21 +136,18 @@ InterlaceMergeSpriteBuffers::
 	ld hl, sSpriteBuffer2 + (SPRITEBUFFERSIZE - 1) ; destination: end of buffer 2
 	ld de, sSpriteBuffer1 + (SPRITEBUFFERSIZE - 1) ; source 2: end of buffer 1
 	ld bc, sSpriteBuffer0 + (SPRITEBUFFERSIZE - 1) ; source 1: end of buffer 0
-	ld a, SPRITEBUFFERSIZE / 2
+	assert SPRITEBUFFERSIZE % 4 == 0
+	ld a, SPRITEBUFFERSIZE / 4
 	ldh [hSpriteInterlaceCounter], a
 .interlaceLoop
+REPT 4
 	ld a, [de]
 	dec de
 	ld [hld], a   ; write byte of source 2
 	ld a, [bc]
 	dec bc
 	ld [hld], a   ; write byte of source 1
-	ld a, [de]
-	dec de
-	ld [hld], a   ; write byte of source 2
-	ld a, [bc]
-	dec bc
-	ld [hld], a   ; write byte of source 1
+ENDR
 	ldh a, [hSpriteInterlaceCounter]
 	dec a
 	ldh [hSpriteInterlaceCounter], a
@@ -157,14 +156,18 @@ InterlaceMergeSpriteBuffers::
 	and a
 	jr z, .notFlipped
 	ld bc, 2 * SPRITEBUFFERSIZE
+	IF LOW(2 * SPRITEBUFFERSIZE) != 0
+		inc b ; first page is partial
+	ENDC
 	ld hl, sSpriteBuffer1
 .swapLoop
 	swap [hl]    ; if flipped swap nybbles in all bytes
 	inc hl
-	dec bc
-	ld a, b
-	or c
+	dec c
 	jr nz, .swapLoop
+	dec b
+	jr nz, .swapLoop
+	xor a
 .notFlipped
 	pop hl ; hl = output address
 	ld de, sSpriteBuffer1
