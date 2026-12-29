@@ -62,7 +62,7 @@ FarCopyDataDouble::
 CopyVideoData::
 ; Wait for the next VBlank, then copy c 2bpp
 ; tiles from b:de to hl, 8 tiles at a time.
-; This takes c/8 frames.
+; For a nonzero tile count this takes (c + 7) / 8 frames.
 
 	ldh a, [hAutoBGTransferEnabled]
 	push af
@@ -89,11 +89,20 @@ CopyVideoData::
 .loop
 	ld a, c
 	cp 8
-	jr nc, .keepgoing
-
-; done
+	jr c, .finalChunk
+	ld a, 8
 	ldh [hVBlankCopySize], a
 	call DelayFrame
+	ld a, c
+	sub 8
+	ld c, a
+	jr nz, .loop
+	jr .restore ; exact multiple: no empty VBlank transfer
+
+.finalChunk
+	ldh [hVBlankCopySize], a
+	call DelayFrame
+.restore
 	ldh a, [hROMBankTemp]
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a
@@ -101,19 +110,10 @@ CopyVideoData::
 	ldh [hAutoBGTransferEnabled], a
 	ret
 
-.keepgoing
-	ld a, 8
-	ldh [hVBlankCopySize], a
-	call DelayFrame
-	ld a, c
-	sub 8
-	ld c, a
-	jr .loop
-
 CopyVideoDataDouble::
 ; Wait for the next VBlank, then copy c 1bpp
 ; tiles from b:de to hl, 8 tiles at a time.
-; This takes c/8 frames.
+; For a nonzero tile count this takes (c + 7) / 8 frames.
 	ldh a, [hAutoBGTransferEnabled]
 	push af
 	xor a ; disable auto-transfer while copying
@@ -138,26 +138,26 @@ CopyVideoDataDouble::
 .loop
 	ld a, c
 	cp 8
-	jr nc, .keepgoing
-
-; done
-	ldh [hVBlankCopyDoubleSize], a
-	call DelayFrame
-	ldh a, [hROMBankTemp]
-	ldh [hLoadedROMBank], a
-	ld [rROMB], a
-	pop af
-	ldh [hAutoBGTransferEnabled], a
-	ret
-
-.keepgoing
+	jr c, .finalChunk
 	ld a, 8
 	ldh [hVBlankCopyDoubleSize], a
 	call DelayFrame
 	ld a, c
 	sub 8
 	ld c, a
-	jr .loop
+	jr nz, .loop
+	jr .restore ; exact multiple: no empty VBlank transfer
+
+.finalChunk
+	ldh [hVBlankCopyDoubleSize], a
+	call DelayFrame
+.restore
+	ldh a, [hROMBankTemp]
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	pop af
+	ldh [hAutoBGTransferEnabled], a
+	ret
 
 ClearScreenArea::
 ; Clear tilemap area cxb at hl.
@@ -216,13 +216,7 @@ ClearScreen::
 ; Clear wTileMap, then wait
 ; for the bg map to update.
 	ld bc, SCREEN_AREA
-	inc b
 	hlcoord 0, 0
 	ld a, ' '
-.loop
-	ld [hli], a
-	dec c
-	jr nz, .loop
-	dec b
-	jr nz, .loop
+	call FillMemory
 	jp Delay3

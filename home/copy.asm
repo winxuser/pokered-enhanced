@@ -14,11 +14,20 @@ FarCopyData::
 
 CopyData::
 ; Copy bc bytes from hl to de.
+; Count bytes in C and full 256-byte pages in B, avoiding a 16-bit
+; decrement and test on every byte. Preserve the original BC=0 wrap
+; behavior and return A=BC=0 with the same flags as the original.
+	ld a, c
+	and a
+	jr z, .loop
+	inc b
+.loop
 	ld a, [hli]
 	ld [de], a
 	inc de
-	dec bc
-	ld a, c
-	or b
-	jr nz, CopyData
+	dec c
+	jr nz, .loop
+	dec b
+	jr nz, .loop
+	xor a
 	ret

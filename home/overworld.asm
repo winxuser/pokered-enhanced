@@ -885,15 +885,8 @@ LoadTileBlockMap::
 ; fill wOverworldMap-wOverworldMapEnd with the background tile
 	ld hl, wOverworldMap
 	ld a, [wMapBackgroundTile]
-	ld d, a
 	ld bc, wOverworldMapEnd - wOverworldMap
-.backgroundTileLoop
-	ld a, d
-	ld [hli], a
-	dec bc
-	ld a, c
-	or b
-	jr nz, .backgroundTileLoop
+	call FillMemory
 ; load tile map of current map (made of tile block IDs)
 ; a 3-byte border at the edges of the map is kept so that there is space for map connections
 	ld hl, wOverworldMap
@@ -1416,11 +1409,14 @@ LoadCurrentMapView::
 	decoord 0, 0 ; base address for the tiles that are directly transferred to VRAM during V-blank
 	ld b, SCREEN_HEIGHT
 .rowLoop2
-	ld c, SCREEN_WIDTH
+	assert SCREEN_WIDTH % 2 == 0
+	ld c, SCREEN_WIDTH / 2
 .rowInnerLoop2
+REPT 2
 	ld a, [hli]
 	ld [de], a
 	inc de
+ENDR
 	dec c
 	jr nz, .rowInnerLoop2
 	ld a, SURROUNDING_WIDTH - SCREEN_WIDTH

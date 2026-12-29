@@ -1,15 +1,18 @@
 FillMemory::
-; Fill bc bytes at hl with a.
-	push de
-	ld d, a
+; Fill bc bytes at hl with a, preserving DE.
+; Test C without changing the fill byte in A, then count full pages.
+; As before, BC=0 wraps to a full 65536-byte operation.
+	inc c
+	dec c
+	jr z, .loop
+	inc b
 .loop
-	ld a, d
 	ld [hli], a
-	dec bc
-	ld a, b
-	or c
+	dec c
 	jr nz, .loop
-	pop de
+	dec b
+	jr nz, .loop
+	xor a
 	ret
 
 UncompressSpriteFromDE::
@@ -24,8 +27,7 @@ SaveScreenTilesToBuffer2::
 	hlcoord 0, 0
 	ld de, wTileMapBackup2
 	ld bc, SCREEN_AREA
-	call CopyData
-	ret
+	jp CopyData
 
 LoadScreenTilesFromBuffer2::
 	call LoadScreenTilesFromBuffer2DisableBGTransfer
@@ -40,8 +42,7 @@ LoadScreenTilesFromBuffer2DisableBGTransfer::
 	ld hl, wTileMapBackup2
 	decoord 0, 0
 	ld bc, SCREEN_AREA
-	call CopyData
-	ret
+	jp CopyData
 
 SaveScreenTilesToBuffer1::
 	hlcoord 0, 0
