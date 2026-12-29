@@ -873,7 +873,12 @@ wRightGBMonSpecies:: db
 
 wMiscFlags:: db
 
-	ds 9
+; Runtime split Special stats, using pre-existing unused WRAM.
+wBattleMonSpclDef:: dw
+wEnemyMonSpclDef:: dw
+wPlayerMonUnmodifiedSpclDef:: dw
+wEnemyMonUnmodifiedSpclDef:: dw
+	ds 1
 
 ; This has overlapping related uses.
 ; When the player tries to use an item or use certain field moves, 0 is stored
@@ -1066,7 +1071,10 @@ wStatusScreenHPBarColor:: db
 wSGBOverworldPalette:: db
 ; VBlanks remaining before a deferred SGB packet's cooldown has elapsed.
 wSGBPacketCooldown:: db
-	ds 5
+; Original party values for critical hits, even after Transform.
+wPlayerMonCritSpclDef:: dw
+wEnemyMonCritSpclDef:: dw
+	ds 1
 
 wCopyingSGBTileData::
 wWhichPartyMenuHPBar::

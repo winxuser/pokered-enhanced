@@ -454,6 +454,9 @@ UpdateStat:
 	ldh a, [hProduct + 3]
 	ld [hl], a
 	pop hl
+	ld a, c
+	cp MOD_SPECIAL
+	call z, RecalculateUserSpecialDefense
 UpdateStatDone:
 	ld b, c
 	inc b
@@ -673,6 +676,9 @@ UpdateLoweredStat:
 	ld [hl], a
 	pop de
 	pop hl
+	ld a, c
+	cp MOD_SPECIAL
+	call z, RecalculateTargetSpecialDefense
 UpdateLoweredStatDone:
 	ld b, c
 	inc b

@@ -119,6 +119,7 @@ TransformEffect_:
 	dec b
 	jr nz, .lessThanFourMoves
 .copyStats
+	farcall CopyTransformedSpecialDefense
 ; original (unmodified) stats and stat mods
 	pop hl
 	ld a, [hl]

@@ -1645,6 +1645,7 @@ LoadBattleMonFromParty:
 	ld a, [wBattleMonSpecies2]
 	ld [wCurSpecies], a
 	call GetMonHeader
+	farcall InitPlayerSplitSpecial
 	ld hl, wPartyMonNicks
 	ld a, [wPlayerMonNumber]
 	call SkipFixedLengthTextEntries
@@ -1689,6 +1690,7 @@ LoadEnemyMonFromParty:
 	ld a, [wEnemyMonSpecies]
 	ld [wCurSpecies], a
 	call GetMonHeader
+	farcall InitLinkEnemySplitSpecial
 	ld hl, wEnemyMonNicks
 	ld a, [wWhichPokemon]
 	call SkipFixedLengthTextEntries
@@ -4071,10 +4073,10 @@ GetDamageVarsForPlayerAttack:
 	pop bc
 	jr .scaleStats
 .specialAttack
-	ld hl, wEnemyMonSpecial
+	ld hl, wEnemyMonSpclDef
 	ld a, [hli]
 	ld b, a
-	ld c, [hl] ; bc = enemy special
+	ld c, [hl] ; bc = enemy special defense
 	ld a, [wEnemyBattleStatus3]
 	bit HAS_LIGHT_SCREEN_UP, a ; check for Light Screen
 	jr z, .specialAttackCritCheck
@@ -4089,7 +4091,7 @@ GetDamageVarsForPlayerAttack:
 	and a ; check for critical hit
 	jr z, .scaleStats
 ; in the case of a critical hit, reset the player's and enemy's specials to their base values
-	ld c, STAT_SPECIAL
+	ld c, STAT_SPLIT_SPCLDEF
 	call GetEnemyMonStat
 	ldh a, [hProduct + 2]
 	ld b, a
@@ -4184,7 +4186,7 @@ GetDamageVarsForEnemyAttack:
 	pop bc
 	jr .scaleStats
 .specialAttack
-	ld hl, wBattleMonSpecial
+	ld hl, wBattleMonSpclDef
 	ld a, [hli]
 	ld b, a
 	ld c, [hl]
@@ -4201,11 +4203,8 @@ GetDamageVarsForEnemyAttack:
 	ld a, [wCriticalHitOrOHKO]
 	and a ; check for critical hit
 	jr z, .scaleStats
-; in the case of a critical hit, reset the player's and enemy's specials to their base values
-	ld hl, wPartyMon1Special
-	ld a, [wPlayerMonNumber]
-	ld bc, PARTYMON_STRUCT_LENGTH
-	call AddNTimes
+; Critical hits ignore the player's Special Defense modifiers.
+	ld hl, wPlayerMonCritSpclDef
 	ld a, [hli]
 	ld b, a
 	ld c, [hl]
@@ -4261,6 +4260,10 @@ GetEnemyMonStat:
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr nz, .notLinkBattle
+	ld a, c
+	cp STAT_SPLIT_SPCLDEF
+	ld hl, wEnemyMonCritSpclDef
+	jr z, .copyLinkStat
 	ld hl, wEnemyMon1Stats
 	dec c
 	sla c
@@ -4269,6 +4272,7 @@ GetEnemyMonStat:
 	ld a, [wEnemyMonPartyPos]
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
+.copyLinkStat
 	ld a, [hli]
 	ldh [hMultiplicand + 1], a
 	ld a, [hl]
@@ -6025,6 +6029,7 @@ LoadEnemyMonData:
 	ld hl, wEnemyMonHP
 	push hl
 	call CalcStats
+	farcall InitEnemySplitDefense
 	pop hl
 	ld a, [wIsInBattle]
 	cp TRAINER_BATTLE
@@ -6368,7 +6373,8 @@ CalculateModifiedStats:
 	ld a, c
 	cp NUM_STATS - 1
 	jr nz, .loop
-	ret
+	ld a, [wCalculateWhoseStats]
+	jp RecalculateSpecialDefense
 
 ; calculate modified stat for stat c (0 = attack, 1 = defense, 2 = speed, 3 = special)
 CalculateModifiedStat:
@@ -6404,6 +6410,7 @@ CalculateModifiedStat:
 	inc d
 .noCarry2
 	pop bc
+.applyRatio
 	push hl
 	ld hl, StatModifierRatios
 	dec b
@@ -6449,6 +6456,34 @@ CalculateModifiedStat:
 	pop bc
 	ret
 
+; A=0 for player, nonzero for enemy. Share the original Special stage
+; while keeping the two actual battle stats separate.
+RecalculateSpecialDefense:
+	push bc
+	and a
+	ld hl, wBattleMonSpclDef
+	ld de, wPlayerMonUnmodifiedSpclDef
+	ld a, [wPlayerMonSpecialMod]
+	jr z, .apply
+	ld hl, wEnemyMonSpclDef
+	ld de, wEnemyMonUnmodifiedSpclDef
+	ld a, [wEnemyMonSpecialMod]
+.apply
+	ld b, a
+	jp CalculateModifiedStat.applyRatio
+
+RecalculateUserSpecialDefense:
+	ldh a, [hWhoseTurn]
+	jr RecalculateSpecialDefense
+
+RecalculateTargetSpecialDefense:
+	push de
+	ldh a, [hWhoseTurn]
+	xor 1
+	call RecalculateSpecialDefense
+	pop de
+	ret
+
 ApplyBadgeStatBoosts:
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
@@ -6471,7 +6506,10 @@ ApplyBadgeStatBoosts:
 	srl b
 	dec c
 	jr nz, .loop
-	ret
+	ld a, [wObtainedBadges]
+	bit BIT_VOLCANOBADGE, a
+	ret z
+	ld hl, wBattleMonSpclDef
 
 ; multiply stat at hl by 1.125
 ; cap stat at MAX_STAT_VALUE

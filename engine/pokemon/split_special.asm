@@ -182,3 +182,149 @@ SplitSpecialBaseStats::
 	db 154,  90 ; MEWTWO
 	db 100, 100 ; MEW
 	assert_table_length NUM_POKEMON
+
+; Set the active player mon's Special stats using the party's existing
+; DVs and experience. Refresh the cached stored attack for old saves.
+InitPlayerSplitSpecial::
+	ld a, [wCurEnemyLevel]
+	push af
+	ld a, [wBattleMonLevel]
+	ld [wCurEnemyLevel], a
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1HPExp - 1
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLATK
+	call CalcStat
+	push hl
+	ld bc, MON_SPC - (MON_HP_EXP - 1)
+	add hl, bc
+	ldh a, [hMultiplicand + 1]
+	ld [hli], a
+	ld [wBattleMonSpecial], a
+	ldh a, [hMultiplicand + 2]
+	ld [hl], a
+	ld [wBattleMonSpecial + 1], a
+	pop hl
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLDEF
+	call CalcStat
+	call StorePlayerSplitDefense
+	pop af
+	ld [wCurEnemyLevel], a
+	ret
+
+; Calculated after normal level-up stats. When transformed, only refresh
+; the original party value used by critical hits.
+RefreshPlayerSplitDefense::
+	ld a, [wWhichPokemon]
+	ld hl, wPartyMon1HPExp - 1
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLDEF
+	call CalcStat
+	ldh a, [hMultiplicand + 1]
+	ld [wPlayerMonCritSpclDef], a
+	ldh a, [hMultiplicand + 2]
+	ld [wPlayerMonCritSpclDef + 1], a
+	ld a, [wPlayerBattleStatus3]
+	bit TRANSFORMED, a
+	ret nz
+StorePlayerSplitDefense:
+	ldh a, [hMultiplicand + 1]
+	ld [wBattleMonSpclDef], a
+	ld [wPlayerMonUnmodifiedSpclDef], a
+	ld [wPlayerMonCritSpclDef], a
+	ldh a, [hMultiplicand + 2]
+	ld [wBattleMonSpclDef + 1], a
+	ld [wPlayerMonUnmodifiedSpclDef + 1], a
+	ld [wPlayerMonCritSpclDef + 1], a
+	ret
+
+; Wild and in-game trainer Pokémon use the original no-stat-EXP
+; calculation with the battle struct's existing DVs.
+InitEnemySplitDefense::
+	ld hl, wEnemyMonHP
+	ld b, 0
+	ld c, STAT_SPLIT_SPCLDEF
+	call CalcStat
+	jr StoreEnemySplitDefense
+
+; Link opponents use their actual party stat experience.
+InitLinkEnemySplitSpecial::
+	ld a, [wCurEnemyLevel]
+	push af
+	ld a, [wEnemyMonLevel]
+	ld [wCurEnemyLevel], a
+	ld a, [wWhichPokemon]
+	ld hl, wEnemyMon1HPExp - 1
+	ld bc, PARTYMON_STRUCT_LENGTH
+	call AddNTimes
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLATK
+	call CalcStat
+	push hl
+	ld bc, MON_SPC - (MON_HP_EXP - 1)
+	add hl, bc
+	ldh a, [hMultiplicand + 1]
+	ld [hli], a
+	ld [wEnemyMonSpecial], a
+	ldh a, [hMultiplicand + 2]
+	ld [hl], a
+	ld [wEnemyMonSpecial + 1], a
+	pop hl
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLDEF
+	call CalcStat
+	call StoreEnemySplitDefense
+	pop af
+	ld [wCurEnemyLevel], a
+	ret
+StoreEnemySplitDefense:
+	ldh a, [hMultiplicand + 1]
+	ld [wEnemyMonSpclDef], a
+	ld [wEnemyMonUnmodifiedSpclDef], a
+	ld [wEnemyMonCritSpclDef], a
+	ldh a, [hMultiplicand + 2]
+	ld [wEnemyMonSpclDef + 1], a
+	ld [wEnemyMonUnmodifiedSpclDef + 1], a
+	ld [wEnemyMonCritSpclDef + 1], a
+	ret
+
+ResetSplitSpecialDefense::
+	ld hl, wPlayerMonUnmodifiedSpclDef
+	ld de, wBattleMonSpclDef
+	ld bc, 2
+	call CopyData
+	ld hl, wEnemyMonUnmodifiedSpclDef
+	ld de, wEnemyMonSpclDef
+	ld bc, 2
+	jp CopyData
+
+; Mirror Transform's copying of current and unmodified stats without
+; replacing the original party values used by critical hits.
+CopyTransformedSpecialDefense::
+	ld hl, wEnemyMonSpclDef
+	ld de, wBattleMonSpclDef
+	call .copyByTurn
+	ld hl, wEnemyMonUnmodifiedSpclDef
+	ld de, wPlayerMonUnmodifiedSpclDef
+.copyByTurn
+	ldh a, [hWhoseTurn]
+	and a
+	jr z, .copy
+	push hl
+	ld h, d
+	ld l, e
+	pop de
+.copy
+	ld bc, 2
+	jp CopyData
+
+ResetPlayerSplitDefenseFromParty::
+	ld hl, wPlayerMonCritSpclDef
+	ld de, wBattleMonSpclDef
+	ld bc, 2
+	jp CopyData

@@ -62,6 +62,8 @@ CalcStat::
 	ld b, $0
 	ld a, c
 	ld hl, wMonHBaseSpclAtk
+	cp STAT_SPECIAL ; the stored Special field now represents Special Attack
+	jr z, .splitSpecial
 	cp STAT_SPLIT_SPCLATK
 	jr z, .splitSpecial
 	cp STAT_SPLIT_SPCLDEF

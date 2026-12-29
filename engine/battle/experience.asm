@@ -223,6 +223,9 @@ GainExperience:
 	ld bc, 1 + NUM_STATS * 2 ; size of stats
 	call CopyData
 	pop hl
+	push hl
+	farcall RefreshPlayerSplitDefense
+	pop hl
 	ld a, [wPlayerBattleStatus3]
 	bit TRANSFORMED, a
 	jr nz, .recalcStatChanges
