@@ -370,3 +370,7 @@ INCLUDE "data/battle/move_categories.asm"
 SECTION "Pokemon Gender", ROMX
 
 INCLUDE "engine/pokemon/gender.asm"
+
+SECTION "Pokemon DV RNG", ROMX
+
+INCLUDE "engine/pokemon/generate_dvs.asm"

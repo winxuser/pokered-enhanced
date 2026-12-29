@@ -105,6 +105,7 @@ MainMenu:
 	jp nz, .mainMenuLoop
 	jr .inputLoop
 .pressedA
+	farcall SeedMonDVs
 	call GBPalWhiteOutWithDelay3
 	call ClearScreen
 	ld a, PLAYER_DIR_DOWN
@@ -319,6 +320,7 @@ StartNewGame:
 	res BIT_DEBUG_MODE, [hl]
 	; fallthrough
 StartNewGameDebug:
+	farcall SeedMonDVs
 	call OakSpeech
 	ld c, 20
 	call DelayFrames

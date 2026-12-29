@@ -397,6 +397,9 @@ hJoyInput:: db
 
 hDisableJoypadPolling:: db
 
-	ds 5
+; Dedicated Pokémon DV RNG, in previously unused HRAM.
+; Low byte first; initialized at new game/continue, not saved to SRAM.
+hMonDVRandomState:: dw
+	ds 3
 
 ENDSECTION

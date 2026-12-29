@@ -110,10 +110,14 @@ _AddPartyMon::
 	and a ; is this a wild mon caught in battle?
 	jr nz, .copyEnemyMonData
 
-; Not wild.
-	call Random ; generate random IVs
-	ld b, a
-	call Random
+; Not wild: independent, full-range DVs for starters, gifts and NPC trades.
+	push hl
+	push de
+	farcall GenerateMonDVs
+	ld a, d
+	ld b, e
+	pop de
+	pop hl
 
 .next4
 	push bc

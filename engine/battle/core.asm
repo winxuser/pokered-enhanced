@@ -6046,10 +6046,10 @@ LoadEnemyMonData:
 	ld a, ATKDEFDV_TRAINER
 	ld b, SPDSPCDV_TRAINER
 	jr z, .storeDVs
-; random DVs for wild mon
-	call BattleRandom
-	ld b, a
-	call BattleRandom
+; independent, full-range DVs for wild Pokémon and gifts sent to the PC
+	farcall GenerateMonDVs
+	ld a, d
+	ld b, e
 .storeDVs
 	ld hl, wEnemyMonDVs
 	ld [hli], a

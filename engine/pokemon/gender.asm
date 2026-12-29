@@ -1,7 +1,31 @@
-; D = internal species ID, E = packed Attack/Defense DVs.
+; D = internal species ID, E = packed Attack/Defense DVs,
+; C = packed Speed/Special DVs.
 ; Returns E = MON_GENDER_*; preserves D. No persistent data is changed.
 ; Return genderless for invalid species and glitch slots.
 GetMonGender::
+	; For potential shiny spreads, swap Attack DV bits 0 and 1 before
+	; calculating gender. This is a permutation of the 16 Attack DVs.
+	; Each even female threshold includes exactly half shiny-compatible
+	; Attack DVs, preserving the female fraction among shinies and
+	; non-shinies. Actual DVs and stats are not modified.
+	ld a, c
+	cp $aa
+	jr nz, .lookup
+	ld a, e
+	and $f
+	cp 10
+	jr nz, .lookup
+	ld a, e
+	and $30
+	cp $10
+	jr z, .swap
+	cp $20
+	jr nz, .lookup
+.swap
+	ld a, e
+	xor $30
+	ld e, a
+.lookup
 	ld a, d
 	dec a
 	cp NUM_POKEMON_INDEXES
@@ -32,6 +56,8 @@ GetGenderFromMonStruct:
 	ld bc, MON_DVS
 	add hl, bc
 	ld e, [hl]
+	inc hl
+	ld c, [hl]
 	jp GetMonGender
 
 ; HL = tilemap destination; E = MON_GENDER_*.
@@ -107,6 +133,8 @@ PlaceEnemyHUDTilesWithGender::
 	ld hl, wTransformedEnemyMonOriginalDVs
 .getDVs
 	ld e, [hl]
+	inc hl
+	ld c, [hl]
 	call GetMonGender
 .draw
 	hlcoord 2, 1
