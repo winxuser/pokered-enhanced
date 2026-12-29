@@ -362,3 +362,7 @@ INCLUDE "engine/gfx/sprite_postprocessing.asm"
 SECTION "Split Special Base Stats", ROMX
 
 INCLUDE "engine/pokemon/split_special.asm"
+
+SECTION "Move Categories", ROMX
+
+INCLUDE "data/battle/move_categories.asm"

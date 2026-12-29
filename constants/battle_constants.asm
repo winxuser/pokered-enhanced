@@ -32,6 +32,12 @@ DEF STAT_SPLIT_SPCLDEF EQU NUM_STATS + 2
 	const_skip 2
 DEF NUM_STAT_MODS EQU const_value
 
+; Individual move damage categories (see data/battle/move_categories.asm)
+	const_def
+	const MOVE_CATEGORY_PHYSICAL
+	const MOVE_CATEGORY_SPECIAL
+	const MOVE_CATEGORY_STATUS
+
 ; Moves struct fields (see data/moves/moves.asm)
 rsreset
 DEF MOVE_ANIM   rb

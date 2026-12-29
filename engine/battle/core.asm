@@ -3694,7 +3694,7 @@ HandleSelfConfusionDamage:
 	ld [hli], a
 	xor a
 	ld [hl], a
-	call GetDamageVarsForPlayerAttack
+	call GetDamageVarsForPlayerAttack.confusion
 	call CalculateDamage ; ignores AdjustDamageForMoveType (type-less damage), RandomizeDamage,
 	                     ; and MoveHitTest (always hits)
 	pop af
@@ -4030,18 +4030,25 @@ IgnoredOrdersText:
 
 ; sets b, c, d, and e for the CalculateDamage routine in the case of an attack by the player mon
 GetDamageVarsForPlayerAttack:
-	xor a
-	ld hl, wDamage ; damage to eventually inflict, initialise to zero
+	and a ; normal attack: choose stats using the move category
+	jr .init
+.confusion
+	scf ; confusion always uses Attack and Defense
+.init
+	ld a, 0 ; preserve carry until the confusion check
+	ld hl, wDamage
 	ld [hli], a
 	ld [hl], a
 	ld hl, wPlayerMovePower
 	ld a, [hli]
-	and a
 	ld d, a ; d = move power
+	jr c, .physicalAttack
+	and a
 	ret z ; return if move power is zero
-	ld a, [hl] ; a = [wPlayerMoveType]
-	cp SPECIAL ; types >= SPECIAL are all special
-	jr nc, .specialAttack
+	ld a, [wPlayerMoveNum]
+	call IsSpecialDamageMove
+	jr z, .specialAttack
+.physicalAttack
 ; physical attack
 	ld hl, wEnemyMonDefense
 	ld a, [hli]
@@ -4143,18 +4150,25 @@ GetDamageVarsForPlayerAttack:
 
 ; sets b, c, d, and e for the CalculateDamage routine in the case of an attack by the enemy mon
 GetDamageVarsForEnemyAttack:
-	ld hl, wDamage ; damage to eventually inflict, initialise to zero
-	xor a
+	and a ; normal attack: choose stats using the move category
+	jr .init
+.confusion
+	scf ; confusion always uses Attack and Defense
+.init
+	ld a, 0 ; preserve carry until the confusion check
+	ld hl, wDamage
 	ld [hli], a
 	ld [hl], a
 	ld hl, wEnemyMovePower
 	ld a, [hli]
 	ld d, a ; d = move power
+	jr c, .physicalAttack
 	and a
 	ret z ; return if move power is zero
-	ld a, [hl] ; a = [wEnemyMoveType]
-	cp SPECIAL ; types >= SPECIAL are all special
-	jr nc, .specialAttack
+	ld a, [wEnemyMoveNum]
+	call IsSpecialDamageMove
+	jr z, .specialAttack
+.physicalAttack
 ; physical attack
 	ld hl, wBattleMonDefense
 	ld a, [hli]
@@ -4250,6 +4264,25 @@ GetDamageVarsForEnemyAttack:
 	ld a, $1
 	and a
 	and a
+	ret
+
+; A = loaded move ID, HL = pointer to its original type, D = base power.
+; Return Z for special damage. Preserve the old type-based rule for
+; out-of-range/glitch move IDs rather than indexing outside the table.
+IsSpecialDamageMove:
+	dec a
+	cp NUM_ATTACKS
+	jr nc, .legacyType
+	inc a
+	ld e, a
+	farcall GetMoveCategory
+	ld a, e
+	cp MOVE_CATEGORY_SPECIAL
+	ret
+.legacyType
+	ld a, [hl]
+	cp SPECIAL
+	sbc a, a ; zero if type >= SPECIAL
 	ret
 
 ; get stat c of enemy mon
@@ -5798,7 +5831,7 @@ CheckEnemyStatusConditions:
 	ld [hli], a
 	xor a
 	ld [hl], a
-	call GetDamageVarsForEnemyAttack
+	call GetDamageVarsForEnemyAttack.confusion
 	call CalculateDamage
 	pop af
 	pop hl

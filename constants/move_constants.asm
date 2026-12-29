@@ -1,6 +1,7 @@
 ; move ids
 ; indexes for:
 ; - Moves (see data/moves/moves.asm)
+; - MoveCategories (see data/battle/move_categories.asm)
 ; - MoveNames (see data/moves/names.asm)
 ; - AttackAnimationPointers (see data/moves/animations.asm)
 ; - MoveSoundTable (see data/moves/sfx.asm)
