@@ -1,4 +1,11 @@
 TrackPlayTime::
+	; This routine runs every VBlank, even when the play-time timer is paused.
+	ld a, [wSGBPacketCooldown]
+	and a
+	jr z, .sgbCooldownDone
+	dec a
+	ld [wSGBPacketCooldown], a
+.sgbCooldownDone
 	call CountDownIgnoreInputBitReset
 	ld a, [wStatusFlags6]
 	bit BIT_GAME_TIMER_COUNTING, a

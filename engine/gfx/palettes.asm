@@ -375,15 +375,51 @@ UpdatePartyMenuBlkPacket:
 	ret
 
 SendSGBPacket:
-;check number of packets
 	ld a, [hl]
 	and $07
 	ret z
-; store number of packets in B
 	ld b, a
-.loop2
-; save B for later use
+	call WaitForSGBPacketCooldown
+.loop
 	push bc
+	call TransmitSGBPacket
+	call Wait7000
+	pop bc
+	dec b
+	jr nz, .loop
+	ret
+
+; Only use for a one-packet PAL_SET when the screen attributes are unchanged.
+; The next real SGB command must respect the cooldown, but walking need not wait.
+SendSGBPacketDeferred:
+	ld a, [hl]
+	and $07
+	ret z
+	cp 1
+	jr nz, SendSGBPacket
+	ld a, [hl]
+	cp ($a << 3) + 1 ; PAL_SET, one packet
+	jr nz, SendSGBPacket
+	call WaitForSGBPacketCooldown
+	call TransmitSGBPacket
+	; Six VBlanks allow at least five complete frames (even if the first
+	; interrupt is imminent), conservatively longer than Wait7000.
+	ld a, 6
+	ld [wSGBPacketCooldown], a
+	ret
+
+WaitForSGBPacketCooldown:
+	ld a, [wSGBPacketCooldown]
+	and a
+	ret z
+	; Also works when the LCD or interrupts are disabled: do not wait for a VBlank.
+	call Wait7000
+	xor a
+	ld [wSGBPacketCooldown], a
+	ret
+
+; Transmit exactly one 16-byte SGB packet. Keep pulse timing unchanged.
+TransmitSGBPacket:
 ; disable ReadJoypad to prevent it from interfering with sending the packet
 	ld a, 1
 	ldh [hDisableJoypadPolling], a
@@ -429,18 +465,11 @@ SendSGBPacket:
 	ldh [rJOYP], a
 	xor a
 	ldh [hDisableJoypadPolling], a
-; wait for about 70000 cycles
-	call Wait7000
-; restore (previously pushed) number of packets
-	pop bc
-	dec b
-; return if there are no more packets
-	ret z
-; else send 16 more bytes
-	jr .loop2
+	ret
 
 LoadSGB:
 	xor a
+	ld [wSGBPacketCooldown], a
 	ld [wSGBOverworldPalette], a
 	ld [wOnSGB], a
 	call CheckSGB
@@ -623,6 +652,14 @@ SendSGBPackets:
 	call EmptyFunc3
 	ret
 .notCGB
+	; A cached overworld layout does not need another ATTR_BLK command.
+	ld a, d
+	cp HIGH(SGBNoPacket)
+	jr nz, .sendBoth
+	ld a, e
+	cp LOW(SGBNoPacket)
+	jp z, SendSGBPacketDeferred
+.sendBoth
 	push de
 	call SendSGBPacket
 	pop hl

@@ -1064,7 +1064,9 @@ wStatusScreenHPBarColor:: db
 
 ; Current SGB overworld palette + 1, or zero when the cache is invalid.
 wSGBOverworldPalette:: db
-	ds 6
+; VBlanks remaining before a deferred SGB packet's cooldown has elapsed.
+wSGBPacketCooldown:: db
+	ds 5
 
 wCopyingSGBTileData::
 wWhichPartyMenuHPBar::
