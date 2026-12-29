@@ -133,42 +133,8 @@ InterlaceMergeSpriteBuffers::
 	xor a
 	ld [rRAMB], a
 	push de
-	ld hl, sSpriteBuffer2 + (SPRITEBUFFERSIZE - 1) ; destination: end of buffer 2
-	ld de, sSpriteBuffer1 + (SPRITEBUFFERSIZE - 1) ; source 2: end of buffer 1
-	ld bc, sSpriteBuffer0 + (SPRITEBUFFERSIZE - 1) ; source 1: end of buffer 0
-	assert SPRITEBUFFERSIZE % 4 == 0
-	ld a, SPRITEBUFFERSIZE / 4
-	ldh [hSpriteInterlaceCounter], a
-.interlaceLoop
-REPT 4
-	ld a, [de]
-	dec de
-	ld [hld], a   ; write byte of source 2
-	ld a, [bc]
-	dec bc
-	ld [hld], a   ; write byte of source 1
-ENDR
-	ldh a, [hSpriteInterlaceCounter]
-	dec a
-	ldh [hSpriteInterlaceCounter], a
-	jr nz, .interlaceLoop
-	ld a, [wSpriteFlipped]
-	and a
-	jr z, .notFlipped
-	ld bc, 2 * SPRITEBUFFERSIZE
-	IF LOW(2 * SPRITEBUFFERSIZE) != 0
-		inc b ; first page is partial
-	ENDC
-	ld hl, sSpriteBuffer1
-.swapLoop
-	swap [hl]    ; if flipped swap nybbles in all bytes
-	inc hl
-	dec c
-	jr nz, .swapLoop
-	dec b
-	jr nz, .swapLoop
-	xor a
-.notFlipped
+	; Preserve the computed flags; BC is reassigned for CopyVideoData below.
+	homecall_sf MergeSpriteBitplanes
 	pop hl ; hl = output address
 	ld de, sSpriteBuffer1
 	ld c, PIC_SIZE ; tiles

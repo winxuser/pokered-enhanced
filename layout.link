@@ -187,6 +187,7 @@ ROMX $32
 ROMX $33
 	"Pics 7"
 ROMX $34
+	"Sprite Postprocessing"
 ROMX $35
 ROMX $36
 ROMX $37

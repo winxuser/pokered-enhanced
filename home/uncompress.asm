@@ -523,37 +523,9 @@ XorSpriteChunks::
 	ret
 
 .unflippedChunks
-	; Both planes are stored contiguously in column order. Keep the
-	; inner row/column counters in registers rather than WRAM.
-	push bc ; preserve C, as the unflipped path did previously
-	ld a, [wSpriteWidth]
-	rrca
-	rrca
-	rrca ; width in tiles (the byte is always a multiple of 8)
-	and a
-	jr nz, .widthReady
-	ld a, 32 ; retain the original wrap behavior if width is zero
-.widthReady
-	ld b, a
-.columnLoop
-	ld a, [wSpriteHeight]
-	ld c, a
-.byteLoop
-	ld a, [de]
-	xor [hl]
-	inc hl
-	ld [de], a
-	inc de
-	dec c
-	jr nz, .byteLoop
-	dec b
-	jr nz, .columnLoop
-	pop bc
-	ld a, [wSpriteWidth]
-	ld b, a ; same final B as the original loop
-	xor a
-	ld [wSpriteCurPosX], a
-	ld [wSpriteCurPosY], a
+	; The source and destination are SRAM buffers, not switchable ROM data.
+	homecall XorUnflippedSpriteChunks
+	xor a ; restore the helper's original A=0 and flags
 	ret
 
 ; reverses the bits in the nybble given in register a
