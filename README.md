@@ -12,6 +12,19 @@ It builds the following ROMs:
 
 To set up the repository, see [**INSTALL.md**](INSTALL.md).
 
+## Kanto Refined hardware checks
+
+`make check-hardware` builds Red, Blue and Blue Debug and checks the resulting
+ROM files for DMG/SGB header settings, MBC3 cartridge type, ROM size (up to
+2 MiB), 32 KiB battery-backed RAM and cartridge checksums. It also reports
+free ROM0 space if the generated linker map contains the summary.
+The check requires Python 3 and does not modify ROM files.
+
+The original SHA-1 hashes above describe the vanilla base ROMs, not modified
+Kanto Refined builds. The header check is not a replacement for testing on
+DMG, SGB/SGB2 and GBC hardware or accurate emulators.
+
+
 
 ## See also
 

@@ -60,6 +60,7 @@ RGBGFXFLAGS  ?= -Weverything
 	clean \
 	tidy \
 	compare \
+	check-hardware \
 	tools
 
 all: $(roms)
@@ -95,6 +96,9 @@ tidy:
 
 compare: $(roms) $(patches)
 	@$(SHA1) -c roms.sha1
+
+check-hardware: $(roms)
+	python3 tools/check_hardware.py $(roms)
 
 tools:
 	$(MAKE) -C tools/

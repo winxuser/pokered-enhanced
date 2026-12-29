@@ -184,8 +184,10 @@ PlaySound::
 .noFadeOut
 	xor a
 	ld [wNewSoundID], a
+	; Keep the saved bank on the stack: VBlank's fade-out handler can
+	; call PlaySound again before this invocation has returned.
 	ldh a, [hLoadedROMBank]
-	ldh [hSavedROMBank], a
+	push af
 	ld a, [wAudioROMBank]
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a
@@ -209,7 +211,8 @@ PlaySound::
 	call Audio3_PlaySound
 
 .next2
-	ldh a, [hSavedROMBank]
+	pop bc ; B = caller's bank; retain the audio routine's flags
+	ld a, b
 	ldh [hLoadedROMBank], a
 	ld [rROMB], a
 	jr .done
