@@ -1565,7 +1565,9 @@ wMonHBaseSpclDef:: db
 
 wDamage:: dw
 
-	ds 2
+; Temporary Special Defense value for status/level-up screens.
+; Occupies existing padding, not a stored Pokémon field.
+wLoadedMonSpclDef:: dw
 
 wRepelRemainingSteps:: db
 

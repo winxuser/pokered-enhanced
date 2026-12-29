@@ -328,3 +328,37 @@ ResetPlayerSplitDefenseFromParty::
 	ld de, wBattleMonSpclDef
 	ld bc, 2
 	jp CopyData
+
+; Recalculate both displayed Special stats from the loaded Pokémon.
+; The stored stat cache may still contain the old Special value in a
+; save made before the split. Do not modify the saved party/box record.
+CalculateLoadedSplitSpecial::
+	ld a, [wCurSpecies]
+	push af
+	ld a, [wCurEnemyLevel]
+	push af
+	ld a, [wLoadedMonSpecies]
+	ld [wCurSpecies], a
+	call GetMonHeader
+	ld a, [wLoadedMonLevel]
+	ld [wCurEnemyLevel], a
+	ld hl, wLoadedMonHPExp - 1
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLATK
+	call CalcStat
+	ldh a, [hMultiplicand + 1]
+	ld [wLoadedMonSpecial], a
+	ldh a, [hMultiplicand + 2]
+	ld [wLoadedMonSpecial + 1], a
+	ld b, 1
+	ld c, STAT_SPLIT_SPCLDEF
+	call CalcStat
+	ldh a, [hMultiplicand + 1]
+	ld [wLoadedMonSpclDef], a
+	ldh a, [hMultiplicand + 2]
+	ld [wLoadedMonSpclDef + 1], a
+	pop af
+	ld [wCurEnemyLevel], a
+	pop af
+	ld [wCurSpecies], a
+	ret

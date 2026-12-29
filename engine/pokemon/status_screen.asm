@@ -236,23 +236,25 @@ DrawLineBox:
 PTile: INCBIN "gfx/font/P.1bpp"
 
 PrintStatsBox:
+	push de ; preserve the requested screen layout
+	farcall CalculateLoadedSplitSpecial
+	pop de
 	ld a, d
 	ASSERT STATUS_SCREEN_STATS_BOX == 0
 	and a
 	jr nz, .LevelUpStatsBox ; battle or Rare Candy
-	hlcoord 0, 8
-	ld b, 8
-	ld c, 8
-	call TextBoxBorder
-	hlcoord 1, 9
+	; Five two-row entries fill rows 8-17. Keep the full stat labels
+	; and omit the left-hand border to fit the original 20x18 tilemap.
+	hlcoord 1, 8
 	ld bc, SCREEN_WIDTH + 5 ; one row down and 5 columns right
 	jr .PrintStats
 .LevelUpStatsBox
-	hlcoord 9, 2
-	ld b, 8
+	; Keep the bottom message box (rows 12-17) unobstructed.
+	hlcoord 9, 0
+	ld b, 10
 	ld c, 9
 	call TextBoxBorder
-	hlcoord 11, 3
+	hlcoord 11, 1
 	ld bc, SCREEN_WIDTH + 4 ; one row down and 4 columns right
 .PrintStats
 	push bc
@@ -270,6 +272,8 @@ PrintStatsBox:
 	ld de, wLoadedMonSpeed
 	call .PrintStat
 	ld de, wLoadedMonSpecial
+	call .PrintStat
+	ld de, wLoadedMonSpclDef
 	jp PrintNumber
 
 .PrintStat:
@@ -284,7 +288,8 @@ PrintStatsBox:
 	db   "ATTACK"
 	next "DEFENSE"
 	next "SPEED"
-	next "SPECIAL@"
+	next "SPCL.ATK"
+	next "SPCL.DEF@"
 
 StatusScreen2:
 	ldh a, [hTileAnimations]
