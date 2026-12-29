@@ -355,6 +355,9 @@ INCLUDE "engine/overworld/elevator.asm"
 INCLUDE "engine/items/tm_prices.asm"
 
 
+; Small extensions share ROMX bank $2C with the Move Names section.
+; Keep independent section names for linker map accounting, and extend
+; within this bank's free space before assigning a new ROMX bank.
 SECTION "Sprite Postprocessing", ROMX
 
 INCLUDE "engine/gfx/sprite_postprocessing.asm"

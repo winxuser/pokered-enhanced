@@ -172,6 +172,14 @@ ROMX $2B
 	"Pokédex Text"
 ROMX $2C
 	"Move Names"
+	; Reserve the first 4 KiB for move names and future move expansion.
+	; Share the remaining 12 KiB between the small extension sections.
+	org $5000
+	"Sprite Postprocessing"
+	"Split Special Base Stats"
+	"Move Categories"
+	"Pokemon Gender"
+	"Pokemon DV RNG"
 ROMX $2D
 	"Pics 1"
 ROMX $2E
@@ -186,16 +194,14 @@ ROMX $32
 	"Pics 6"
 ROMX $33
 	"Pics 7"
+; Reserved, currently unassigned MBC3 ROMX banks ($34-$7F).
+; Prefer remaining space in bank $2C or other measured free space
+; before allocating one of these banks for new code/data.
 ROMX $34
-	"Sprite Postprocessing"
 ROMX $35
-	"Split Special Base Stats"
 ROMX $36
-	"Move Categories"
 ROMX $37
-	"Pokemon Gender"
 ROMX $38
-	"Pokemon DV RNG"
 ROMX $39
 ROMX $3A
 ROMX $3B
