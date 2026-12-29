@@ -16,6 +16,11 @@ DEF MAX_STAT_LEVEL EQU 13
 	const STAT_SPECIAL
 DEF NUM_STATS EQU const_value - 1
 
+; These calculation selectors are separate from the legacy five-stat
+; storage layout until the battle/party integration is complete.
+DEF STAT_SPLIT_SPCLATK EQU NUM_STATS + 1
+DEF STAT_SPLIT_SPCLDEF EQU NUM_STATS + 2
+
 ; StatModTextStrings indexes (see data/battle/stat_mod_names.asm)
 	const_def
 	const MOD_ATTACK

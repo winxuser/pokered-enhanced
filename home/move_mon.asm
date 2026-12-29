@@ -48,7 +48,8 @@ CalcStats::
 	ret
 
 ; calculates stat c of current mon
-; c: stat to calc (HP=1,Atk=2,Def=3,Spd=4,Spc=5)
+; c: legacy STAT_* index or STAT_SPLIT_SPCLATK/STAT_SPLIT_SPCLDEF
+; Split Special stats share the original Special DV and stat experience.
 ; b: consider stat exp?
 ; hl: base ptr to stat exp values ([hl + 2*c - 1] and [hl + 2*c])
 CalcStat::
@@ -58,9 +59,21 @@ CalcStat::
 	ld a, b
 	ld d, a
 	push hl
-	ld hl, wMonHeader
 	ld b, $0
+	ld a, c
+	ld hl, wMonHBaseSpclAtk
+	cp STAT_SPLIT_SPCLATK
+	jr z, .splitSpecial
+	cp STAT_SPLIT_SPCLDEF
+	jr nz, .legacyBaseStat
+	inc hl ; wMonHBaseSpclDef
+.splitSpecial
+	ld c, STAT_SPECIAL ; share the existing Special DV and stat EXP
+	jr .readBaseStat
+.legacyBaseStat
+	ld hl, wMonHeader
 	add hl, bc
+.readBaseStat
 	ld a, [hl]          ; read base value of stat
 	ld e, a
 	pop hl

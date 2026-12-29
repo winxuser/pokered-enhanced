@@ -189,6 +189,7 @@ ROMX $33
 ROMX $34
 	"Sprite Postprocessing"
 ROMX $35
+	"Split Special Base Stats"
 ROMX $36
 ROMX $37
 ROMX $38

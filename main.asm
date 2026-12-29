@@ -358,3 +358,7 @@ INCLUDE "engine/items/tm_prices.asm"
 SECTION "Sprite Postprocessing", ROMX
 
 INCLUDE "engine/gfx/sprite_postprocessing.asm"
+
+SECTION "Split Special Base Stats", ROMX
+
+INCLUDE "engine/pokemon/split_special.asm"

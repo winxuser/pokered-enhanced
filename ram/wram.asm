@@ -1550,7 +1550,10 @@ wMonHeaderEnd::
 ; saved at the start of a battle and then written back at the end of the battle
 wSavedTileAnimations:: db
 
-	ds 2
+; Cached split base stats. Use existing padding so saved data and WRAM
+; addresses do not change during this foundation step.
+wMonHBaseSpclAtk:: db
+wMonHBaseSpclDef:: db
 
 wDamage:: dw
 

@@ -407,7 +407,7 @@ GetMonHeader::
 	ld de, wMonHeader
 	ld bc, BASE_DATA_SIZE
 	call CopyData
-	jr .done
+	jr .loadSplitSpecial
 .specialID
 	ld hl, wMonHSpriteDim
 	ld [hl], b ; write sprite dimensions
@@ -422,6 +422,8 @@ GetMonHeader::
 	ld bc, BASE_DATA_SIZE
 	ld a, BANK(MewBaseStats)
 	call FarCopyData
+.loadSplitSpecial
+	homecall LoadSplitSpecialBaseStats
 .done
 	ld a, [wCurSpecies]
 	ld [wMonHIndex], a
