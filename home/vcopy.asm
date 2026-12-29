@@ -48,6 +48,7 @@ RedrawRowOrColumn::
 	ldh a, [hRedrawRowOrColumnMode]
 	and a
 	ret z
+.active ; VBlank has already checked the transfer flag (A is nonzero).
 	ld b, a
 	xor a
 	ldh [hRedrawRowOrColumnMode], a
@@ -135,6 +136,7 @@ AutoBgMapTransfer::
 	ldh a, [hAutoBGTransferEnabled]
 	and a
 	ret z
+.active ; VBlank has already checked the transfer flag (A is nonzero).
 	ld hl, sp + 0
 	ld a, h
 	ldh [hSPTemp], a
@@ -215,6 +217,7 @@ VBlankCopyBgMap::
 	ldh a, [hVBlankCopyBGSource] ; doubles as enabling byte
 	and a
 	ret z
+.active ; VBlank has already checked the transfer flag (A is nonzero).
 	ld hl, sp + 0
 	ld a, h
 	ldh [hSPTemp], a
@@ -247,6 +250,7 @@ VBlankCopyDouble::
 	ldh a, [hVBlankCopyDoubleSize]
 	and a
 	ret z
+.active ; VBlank has already checked the transfer flag (A is nonzero).
 
 	ld hl, sp + 0
 	ld a, h
@@ -324,6 +328,7 @@ VBlankCopy::
 	ldh a, [hVBlankCopySize]
 	and a
 	ret z
+.active ; VBlank has already checked the transfer flag (A is nonzero).
 
 	ld hl, sp + 0
 	ld a, h
@@ -390,6 +395,7 @@ UpdateMovingBgTiles::
 	ldh a, [hTileAnimations]
 	and a
 	ret z
+.active ; VBlank has already checked the transfer flag (A is nonzero).
 
 	ldh a, [hMovingBGTilesCounter1]
 	inc a
