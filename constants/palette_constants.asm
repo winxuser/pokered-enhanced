@@ -59,4 +59,14 @@ DEF SET_PAL_DEFAULT EQU $ff
 	const PAL_BADGE     ; $22
 	const PAL_CAVE      ; $23
 	const PAL_GAMEFREAK ; $24
+	const PAL_ROUTE_MEADOW ; $25
+	const PAL_ROUTE_ROCKY ; $26
+	const PAL_ROUTE_COAST ; $27
+	const PAL_FOREST ; $28
+	const PAL_HOUSE ; $29
+	const PAL_CENTER ; $2A
+	const PAL_MART ; $2B
+	const PAL_GYM ; $2C
+	const PAL_LAB ; $2D
+	const PAL_ICE_CAVE ; $2E
 DEF NUM_SGB_PALS EQU const_value

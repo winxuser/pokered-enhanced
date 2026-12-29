@@ -139,6 +139,25 @@ SetPal_Overworld:
 	ld de, wPalPacket
 	ld bc, $10
 	call CopyData
+	; Keep the legacy CGB path unchanged; new palettes target SGB hardware.
+	ld a, [wOnCGB]
+	and a
+	jr nz, .legacyPalette
+	ld a, [wCurMap]
+	ld b, a
+	ld hl, MapSGBPaletteOverrides
+.findOverride
+	ld a, [hli]
+	cp LAST_MAP
+	jr z, .legacyPalette
+	cp b
+	jr z, .foundOverride
+	inc hl
+	jr .findOverride
+.foundOverride
+	ld a, [hl]
+	jr .applyPalette
+.legacyPalette
 	ld a, [wCurMapTileset]
 	cp CEMETERY
 	jr z, .PokemonTowerOrAgatha
@@ -163,6 +182,7 @@ SetPal_Overworld:
 	ld a, PAL_ROUTE - 1
 .town
 	inc a ; a town's palette ID is its map ID + 1
+.applyPalette
 	ld hl, wPalPacket + 1
 	ld [hld], a
 	ld de, BlkPacket_WholeScreen
@@ -635,6 +655,8 @@ CopySGBBorderTiles:
 INCLUDE "data/sgb/sgb_packets.asm"
 
 INCLUDE "data/pokemon/palettes.asm"
+
+INCLUDE "data/sgb/sgb_map_palettes.asm"
 
 INCLUDE "data/sgb/sgb_palettes.asm"
 
