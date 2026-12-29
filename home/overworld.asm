@@ -1409,10 +1409,10 @@ LoadCurrentMapView::
 	decoord 0, 0 ; base address for the tiles that are directly transferred to VRAM during V-blank
 	ld b, SCREEN_HEIGHT
 .rowLoop2
-	assert SCREEN_WIDTH % 2 == 0
-	ld c, SCREEN_WIDTH / 2
+	assert SCREEN_WIDTH % 4 == 0
+	ld c, SCREEN_WIDTH / 4
 .rowInnerLoop2
-REPT 2
+REPT 4
 	ld a, [hli]
 	ld [de], a
 	inc de
@@ -1694,11 +1694,14 @@ ScheduleNorthRowRedraw::
 
 CopyToRedrawRowOrColumnSrcTiles::
 	ld de, wRedrawRowOrColumnSrcTiles
-	ld c, 2 * SCREEN_WIDTH
+	assert (2 * SCREEN_WIDTH) % 4 == 0
+	ld c, 2 * SCREEN_WIDTH / 4
 .loop
+REPT 4
 	ld a, [hli]
 	ld [de], a
 	inc de
+ENDR
 	dec c
 	jr nz, .loop
 	ret
@@ -1793,7 +1796,6 @@ DrawTileBlock::
 	pop hl
 	ld c, BLOCK_HEIGHT ; 4 loop iterations
 .loop ; each loop iteration, write 4 tile numbers
-	push bc
 REPT BLOCK_WIDTH - 1
 	ld a, [de]
 	ld [hli], a
@@ -1802,11 +1804,24 @@ ENDR
 	ld a, [de]
 	ld [hl], a
 	inc de
-	ld bc, SURROUNDING_WIDTH - (BLOCK_WIDTH - 1)
-	add hl, bc
-	pop bc
+	; Advance to the next row without saving BC or reloading a 16-bit stride.
+	; The destination is the surrounding-tile buffer in WRAM.
+	ld a, l
+	add SURROUNDING_WIDTH - (BLOCK_WIDTH - 1)
+	ld l, a
+	jr nc, .nextRow
+	inc h
+.nextRow
 	dec c
 	jr nz, .loop
+	; Return the last tile byte in A, as the previous routine did.
+	; Restore the zero/count flags and clear carry for the WRAM destination.
+	dec de
+	ld a, [de]
+	inc de
+	and a
+	inc c
+	dec c
 	ret
 
 ; function to update joypad state and simulate button presses

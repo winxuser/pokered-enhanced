@@ -104,17 +104,24 @@ RedrawRowOrColumn::
 	inc de
 	ld a, [hli]
 	ld [de], a
+	; Increment within the row. Only correct the address at the right edge,
+	; avoiding the old high/low-bit recombination for every pair of tiles.
+	inc e
 	ld a, e
-	inc a
-; the following 6 lines wrap us from the right edge to the left edge if necessary
-	and %11111
+	and TILEMAP_WIDTH - 1
 	ld b, a
+	jr nz, .nextPair
 	ld a, e
-	and %11100000
-	or b
+	sub TILEMAP_WIDTH
 	ld e, a
+.nextPair
 	dec c
 	jr nz, .loop2
+	; Match the previous return value and flags.
+	ld a, e
+	and a
+	inc c
+	dec c
 	ret
 
 ; This function automatically transfers tile number data from the tile map at
