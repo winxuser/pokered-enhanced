@@ -56,11 +56,7 @@ VBlank::
 
 	; VBlank-sensitive operations end.
 
-	; The interrupt already saved all registers and the interrupted bank.
-	; Run the same RNG routine directly; the audio code will switch banks next.
-	ld a, BANK(Random_)
-	ldh [hLoadedROMBank], a
-	ld [rROMB], a
+	; Random_ now runs in ROM0 and leaves the active bank unchanged.
 	call Random_
 
 	; The flag must be zero after every VBlank, whether or not it was set.

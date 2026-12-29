@@ -88,16 +88,32 @@ UpdateMusic6Times::
 	ld hl, Audio3_UpdateMusic
 
 .next
+	; All six updates use the same audio bank. Save and restore the
+	; caller's bank once instead of switching for every update.
+	ldh a, [hLoadedROMBank]
+	push af
+	ld a, b
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
 	ld c, 6
 .loop
 	push bc
 	push hl
-	call Bankswitch
+	call .callUpdate
 	pop hl
 	pop bc
 	dec c
 	jr nz, .loop
+	pop af
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+	; Match the original loop's return flags (C=0, Z=1, N=1, H=0).
+	and a
+	inc c
+	dec c
 	ret
+.callUpdate
+	jp hl
 
 CompareMapMusicBankWithCurrentBank::
 ; Compares the map music's audio ROM bank with the current audio ROM bank

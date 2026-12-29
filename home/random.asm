@@ -1,12 +1,12 @@
 Random::
 ; Return a random number in a.
 ; For battles, use BattleRandom.
-	push hl
-	push de
 	push bc
-	farcall Random_
+	call Random_
 	ldh a, [hRandomAdd]
 	pop bc
-	pop de
-	pop hl
 	ret
+
+; The RNG is used every VBlank and from many banks. Keep it in ROM0
+; so callers do not need to change the active ROM bank.
+INCLUDE "engine/math/random.asm"
