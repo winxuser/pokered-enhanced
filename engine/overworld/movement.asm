@@ -475,10 +475,19 @@ InitializeSpriteScreenPosition:
 
 ; tests if sprite is off screen or otherwise unable to do anything
 CheckSpriteAvailability:
+	; An empty map toggle list guarantees the sprite cannot be hidden by an
+	; object flag. Avoid a predef/bank switch in this common case.
+	ld a, [wToggleableObjectList]
+	inc a
+	jr nz, .checkHidden
+	ldh [hIsToggleableObjectOff], a ; zero, as returned by IsObjectHidden
+	jr .checkPosition
+.checkHidden
 	predef IsObjectHidden
 	ldh a, [hIsToggleableObjectOff]
 	and a
 	jp nz, .spriteInvisible
+.checkPosition
 	ld h, HIGH(wSpriteStateData2)
 	ldh a, [hCurrentSpriteOffset]
 	add SPRITESTATEDATA2_MOVEMENTBYTE1

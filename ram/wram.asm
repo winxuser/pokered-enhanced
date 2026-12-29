@@ -1915,7 +1915,9 @@ wPlayerCoins:: dw ; BCD
 wToggleableObjectFlags:: flag_array $100
 wToggleableObjectFlagsEnd::
 
-	ds 7
+; Scratch byte used only while preparing shadow OAM.
+wSpriteOAMTileBase:: db
+	ds 6
 
 ; saved copy of SPRITESTATEDATA1_IMAGEINDEX (used for sprite facing/anim)
 wSavedSpriteImageIndex:: db

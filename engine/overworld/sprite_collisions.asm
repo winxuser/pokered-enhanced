@@ -1,6 +1,5 @@
 _UpdateSprites::
-	ld h, HIGH(wSpriteStateData1)
-	inc h
+	ld h, HIGH(wSpriteStateData2)
 	ld a, SPRITESTATEDATA2_IMAGEBASEOFFSET
 .spriteLoop
 	ld l, a
@@ -52,8 +51,6 @@ UpdateNonPlayerSprite:
 ; The reason that 4 is added below to the coordinate is to make it align with a
 ; multiple of $10 to make comparisons easier.
 DetectCollisionBetweenSprites:
-	nop
-
 	ld h, HIGH(wSpriteStateData1)
 	ldh a, [hCurrentSpriteOffset]
 	add LOW(wSpriteStateData1)
@@ -328,15 +325,15 @@ SetSpriteCollisionValues:
 	and a
 	ld b, 0
 	ld c, 0
-	jr z, .done
-	ld c, 9
+	ret z
 	cp -1
-	jr z, .ok
+	jr z, .negative
 	ld c, 7
 	ld a, 0
-.ok
+	ret
+.negative
 	ld b, a
-.done
+	ld c, 9
 	ret
 
 SpriteCollisionBitTable:

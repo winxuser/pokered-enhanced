@@ -1,9 +1,12 @@
 ClearSprites::
 	xor a
 	ld hl, wShadowOAM
-	ld b, wShadowOAMEnd - wShadowOAM
+	assert (wShadowOAMEnd - wShadowOAM) % OBJ_SIZE == 0
+	ld b, (wShadowOAMEnd - wShadowOAM) / OBJ_SIZE
 .loop
+REPT OBJ_SIZE
 	ld [hli], a
+ENDR
 	dec b
 	jr nz, .loop
 	ret

@@ -19,7 +19,6 @@ PrepareOAMData::
 	ldh [hSpriteOffset2], a
 
 	ld d, HIGH(wSpriteStateData1)
-	ldh a, [hSpriteOffset2]
 	ld e, a
 	ld a, [de] ; [x#SPRITESTATEDATA1_PICTUREID]
 	and a
@@ -49,6 +48,25 @@ PrepareOAMData::
 
 .next
 	ld l, a
+
+; The VRAM tile base is the same for every OAM entry of this sprite.
+; Calculate it once instead of repeating the multiply in .tileLoop.
+	ld a, [wSavedSpriteImageIndex]
+	swap a
+	and $f
+	cp $b
+	jr nz, .calculateTileBase
+	ld a, $a * 12 + 4 ; second 4-tile sprite follows the first
+	jr .saveTileBase
+
+.calculateTileBase
+	add a
+	add a
+	ld h, a
+	add a
+	add h ; sprite slot * 12
+.saveTileBase
+	ld [wSpriteOAMTileBase], a
 
 ; get sprite priority
 	push de
@@ -93,33 +111,12 @@ PrepareOAMData::
 	inc e
 	ld [de], a               ; write new sprite OAM X position
 	inc e
-	ld a, [bc]               ; read pattern number offset (accommodates orientation (offset 0,4 or 8) and animation (offset 0 or $80))
+	ld a, [bc]               ; pattern offset for facing and animation
 	inc bc
-	push bc
-	ld b, a
-
-	ld a, [wSavedSpriteImageIndex]
-	swap a                   ; high nybble determines sprite used (0 is always player sprite, next are some npcs)
-	and $f
-
-	; Sprites $a and $b have one face (and therefore 4 tiles instead of 12).
-	; As a result, sprite $b's tile offset is less than normal.
-	cp $b
-	jr nz, .notFourTileSprite
-	ld a, $a * 12 + 4
-	jr .next2
-
-.notFourTileSprite
-	; a *= 12
-	sla a
-	sla a
-	ld c, a
-	sla a
-	add c
-
-.next2
-	add b ; add the tile offset from the table (based on frame and facing direction)
-	pop bc
+	push hl
+	ld hl, wSpriteOAMTileBase
+	add [hl]
+	pop hl
 	ld [de], a ; tile id
 	inc hl
 	inc e
@@ -141,8 +138,7 @@ PrepareOAMData::
 .nextSprite
 	ldh a, [hSpriteOffset2]
 	add $10
-	cp LOW($100)
-	jp nz, .spriteLoop
+	jp nz, .spriteLoop ; ADD already sets Z when the offset wraps to zero
 
 	; Clear unused OAM.
 	ldh a, [hOAMBufferOffset]
