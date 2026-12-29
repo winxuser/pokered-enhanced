@@ -1062,7 +1062,9 @@ wPartyMenuHPBarColors:: ds PARTY_LENGTH
 
 wStatusScreenHPBarColor:: db
 
-	ds 7
+; Current SGB overworld palette + 1, or zero when the cache is invalid.
+wSGBOverworldPalette:: db
+	ds 6
 
 wCopyingSGBTileData::
 wWhichPartyMenuHPBar::

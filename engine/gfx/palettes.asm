@@ -5,6 +5,14 @@ _RunPaletteCommand:
 	jr nz, .not_default
 	ld a, [wDefaultPaletteCommand]
 .not_default
+	; Every non-overworld palette command may change screen attributes.
+	cp SET_PAL_OVERWORLD
+	jr z, .keepOverworldCache
+	push af
+	xor a
+	ld [wSGBOverworldPalette], a
+	pop af
+.keepOverworldCache
 	cp SET_PAL_PARTY_MENU_HP_BARS
 	jp z, UpdatePartyMenuBlkPacket
 	ld l, a
@@ -144,19 +152,15 @@ SetPal_Overworld:
 	and a
 	jr nz, .legacyPalette
 	ld a, [wCurMap]
-	ld b, a
+	cp NUM_MAPS
+	jr nc, .legacyPalette
+	ld e, a
+	ld d, 0
 	ld hl, MapSGBPaletteOverrides
-.findOverride
-	ld a, [hli]
-	cp LAST_MAP
-	jr z, .legacyPalette
-	cp b
-	jr z, .foundOverride
-	inc hl
-	jr .findOverride
-.foundOverride
+	add hl, de
 	ld a, [hl]
-	jr .applyPalette
+	cp SGB_MAP_PALETTE_DEFAULT
+	jr nz, .applyPalette
 .legacyPalette
 	ld a, [wCurMapTileset]
 	cp CEMETERY
@@ -185,10 +189,9 @@ SetPal_Overworld:
 .applyPalette
 	ld hl, wPalPacket + 1
 	ld [hld], a
-	ld de, BlkPacket_WholeScreen
 	ld a, SET_PAL_OVERWORLD
 	ld [wDefaultPaletteCommand], a
-	ret
+	jp PrepareOverworldSGBPackets
 .PokemonTowerOrAgatha
 	ld a, PAL_GRAYMON - 1
 	jr .town
@@ -198,6 +201,33 @@ SetPal_Overworld:
 .Lorelei
 	xor a
 	jr .town
+
+; Return the required packets. A zero-packet header makes SendSGBPacket
+; return immediately, preserving the standard timing for real packets.
+PrepareOverworldSGBPackets:
+	ld hl, wPalPacket
+	ld de, BlkPacket_WholeScreen
+	ld a, [wOnCGB]
+	and a
+	ret nz
+	ld a, [wPalPacket + 1]
+	inc a ; cache uses palette ID + 1, with zero meaning invalid
+	ld b, a
+	ld a, [wSGBOverworldPalette]
+	and a
+	jr z, .rememberPalette ; first overworld update needs both packets
+	ld de, SGBNoPacket ; full-screen attributes are already installed
+	cp b
+	jr nz, .rememberPalette ; different colours: send PAL_SET only
+	ld hl, SGBNoPacket ; same colours: neither packet is needed
+	ret
+.rememberPalette
+	ld a, b
+	ld [wSGBOverworldPalette], a
+	ret
+
+SGBNoPacket:
+	db 0
 
 ; used when a Pokemon is the only thing on the screen
 ; such as evolution, trading and the Hall of Fame
@@ -411,6 +441,7 @@ SendSGBPacket:
 
 LoadSGB:
 	xor a
+	ld [wSGBOverworldPalette], a
 	ld [wOnSGB], a
 	call CheckSGB
 	ret nc
