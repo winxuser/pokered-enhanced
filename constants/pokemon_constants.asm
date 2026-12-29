@@ -1,6 +1,7 @@
 ; pokemon ids
 ; indexes for:
 ; - MonsterNames (see data/pokemon/names.asm)
+; - GenderRatios (see data/pokemon/gender_ratios.asm)
 ; - EvosMovesPointerTable (see data/pokemon/evos_moves.asm)
 ; - CryData (see data/pokemon/cries.asm)
 ; - PokedexOrder (see data/pokemon/dex_order.asm)

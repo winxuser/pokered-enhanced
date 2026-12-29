@@ -366,3 +366,7 @@ INCLUDE "engine/pokemon/split_special.asm"
 SECTION "Move Categories", ROMX
 
 INCLUDE "data/battle/move_categories.asm"
+
+SECTION "Pokemon Gender", ROMX
+
+INCLUDE "engine/pokemon/gender.asm"

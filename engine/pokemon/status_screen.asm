@@ -152,6 +152,7 @@ StatusScreen:
 	ld e, l
 	hlcoord 9, 1
 	call PlaceString ; Pokémon name
+	farcall DrawSummaryGender
 	ld hl, OTPointers
 	call .GetStringPointer
 	ld d, h
@@ -423,6 +424,7 @@ StatusScreen2:
 	call GetMonName
 	hlcoord 9, 1
 	call PlaceString
+	farcall DrawSummaryGender
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
 	call Delay3

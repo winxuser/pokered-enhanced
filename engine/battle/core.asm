@@ -1820,7 +1820,7 @@ DrawPlayerHUDAndHPBar:
 	hlcoord 9, 7
 	lb bc, 5, 11
 	call ClearScreenArea
-	callfar PlacePlayerHUDTiles
+	callfar PlacePlayerHUDTilesWithGender
 	hlcoord 18, 9
 	ld [hl], $73
 	ld de, wBattleMonNick
@@ -1881,7 +1881,7 @@ DrawEnemyHUDAndHPBar:
 	hlcoord 0, 0
 	lb bc, 4, 12
 	call ClearScreenArea
-	callfar PlaceEnemyHUDTiles
+	callfar PlaceEnemyHUDTilesWithGender
 	ld de, wEnemyMonNick
 	hlcoord 1, 0
 	call CenterMonName
