@@ -182,6 +182,8 @@ ROMX $2C
 	"Pokemon DV RNG"
 	"Shiny Pokemon"
 	"SGB Palette Library"
+	"Stat Calculation"
+	"Machine Names"
 ROMX $2D
 	"Pics 1"
 ROMX $2E
