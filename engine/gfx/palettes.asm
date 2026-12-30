@@ -41,29 +41,23 @@ SetPal_Battle:
 	ld a, [wPlayerBattleStatus3]
 	ld hl, wBattleMonSpecies
 	call DeterminePaletteID
-	push af
+	push de
 	farcall GetPlayerShinyPalette
-	pop af
 	inc e
-	jr z, .playerPalette
-	dec e
-	ld a, e
-.playerPalette
-	ld b, a
+	pop de
+	call nz, UseIndividualShinyPalette
+	ld hl, wPalPacket + 5
+	call WriteMonPaletteID
 	ld a, [wEnemyBattleStatus3]
 	ld hl, wEnemyMonSpecies2
 	call DeterminePaletteID
-	push bc
-	push af
+	push de
 	farcall GetEnemyShinyPalette
-	pop af
-	pop bc
 	inc e
-	jr z, .enemyPalette
-	dec e
-	ld a, e
-.enemyPalette
-	ld c, a
+	pop de
+	call nz, UseIndividualShinyPalette
+	ld hl, wPalPacket + 7
+	call WriteMonPaletteID
 	ld hl, wPalPacket + 1
 	ld a, [wPlayerHPBarColor]
 	add PAL_GREENBAR
@@ -71,12 +65,6 @@ SetPal_Battle:
 	inc hl
 	ld a, [wEnemyHPBarColor]
 	add PAL_GREENBAR
-	ld [hli], a
-	inc hl
-	ld a, b
-	ld [hli], a
-	inc hl
-	ld a, c
 	ld [hl], a
 	ld hl, wPalPacket
 	ld de, BlkPacket_Battle
@@ -101,21 +89,16 @@ SetPal_StatusScreen:
 	ld a, $1 ; not pokemon
 .pokemon
 	call DeterminePaletteIDOutOfBattle
-	push af
+	push de
 	farcall GetSummaryShinyPalette
-	pop af
 	inc e
-	jr z, .summaryPalette
-	dec e
-	ld a, e
-.summaryPalette
-	push af
+	pop de
+	call nz, UseIndividualShinyPalette
+	ld hl, wPalPacket + 3
+	call WriteMonPaletteID
 	ld hl, wPalPacket + 1
 	ld a, [wStatusScreenHPBarColor]
 	add PAL_GREENBAR
-	ld [hli], a
-	inc hl
-	pop af
 	ld [hl], a
 	ld hl, wPalPacket
 	ld de, BlkPacket_StatusScreen
@@ -134,7 +117,7 @@ SetPal_Pokedex:
 	ld a, [wCurPartySpecies]
 	call DeterminePaletteIDOutOfBattle
 	ld hl, wPalPacket + 3
-	ld [hl], a
+	call WriteMonPaletteID
 	ld hl, wPalPacket
 	ld de, BlkPacket_Pokedex
 	ret
@@ -266,12 +249,13 @@ SetPal_PokemonWholeScreen:
 	pop bc
 	ld a, c
 	and a
-	ld a, PAL_BLACK
+	ld de, PAL_BLACK
 	jr nz, .next
 	ld a, [wWholeScreenPaletteMonSpecies]
 	call DeterminePaletteIDOutOfBattle
 .next
-	ld [wPalPacket + 1], a
+	ld hl, wPalPacket + 1
+	call WriteMonPaletteID
 	ld hl, wPalPacket
 	ld de, BlkPacket_WholeScreen
 	ret
@@ -345,14 +329,15 @@ BadgeBlkDataLengths:
 	db 6     ; Volcano Badge
 	db 6     ; Earth Badge
 
+; Return the complete PAL_SET palette ID in DE.
 DeterminePaletteID:
 	bit TRANSFORMED, a ; a is battle status 3
-	ld a, PAL_GRAYMON  ; if the mon has used Transform, use Ditto's palette
+	ld de, PAL_GRAYMON ; keep Ditto's palette after Transform
 	ret nz
 	ld a, [hl]
 DeterminePaletteIDOutOfBattle:
 	ld [wPokedexNum], a
-	and a ; is the mon index 0?
+	and a
 	jr z, .skipDexNumConversion
 	push bc
 	predef IndexToPokedex
@@ -361,9 +346,42 @@ DeterminePaletteIDOutOfBattle:
 .skipDexNumConversion
 	ld e, a
 	ld d, 0
-	ld hl, MonsterPalettes ; not just for Pokemon, Trainers use it too
+	ld a, [wOnCGB]
+	and a
+	jr nz, .legacy
+	ld a, [wOnSGB]
+	and a
+	jr z, .legacy
+	ld a, e
+	dec a
+	cp NUM_POKEMON
+	jr nc, .legacy
+	add SGB_MON_PALETTE_BASE
+	ld e, a
+	ret
+.legacy
+	ld hl, MonsterPalettes ; preserve the old palette lookup
 	add hl, de
 	ld a, [hl]
+	ld e, a
+	ret
+
+; Only normal species IDs have a corresponding second-page shiny entry.
+; Legacy palettes, trainers and transformed Pokémon retain their colours.
+UseIndividualShinyPalette:
+	ld a, e
+	sub SGB_MON_PALETTE_BASE
+	ret c
+	cp NUM_POKEMON
+	ret nc
+	ld e, a
+	ld d, HIGH(SGB_SHINY_PALETTE_BASE)
+	ret
+
+WriteMonPaletteID:
+	ld [hl], e
+	inc hl
+	ld [hl], d
 	ret
 
 InitPartyMenuBlkPacket:
@@ -520,11 +538,13 @@ LoadSGB:
 	ld de, PctTrnPacket
 	ld hl, BorderPalettes
 	call CopyGfxToSuperNintendoVRAM
-	xor a
+	ld a, 2 ; banked 4 KiB palette payload
 	ld [wCopyingSGBTileData], a
 	ld de, PalTrnPacket
-	ld hl, SuperPalettes
+	ld hl, SGBPaletteLibrary
 	call CopyGfxToSuperNintendoVRAM
+	xor a
+	ld [wCopyingSGBTileData], a
 	call ClearVram
 	ld hl, MaskEnCancelPacket
 	jp SendSGBPacket
@@ -624,9 +644,16 @@ CopyGfxToSuperNintendoVRAM:
 	ldh [rBGP], a
 	ld de, vChars1
 	ld a, [wCopyingSGBTileData]
+	cp 2
+	jr z, .copyPaletteLibrary
 	and a
 	jr z, .notCopyingTileData
 	call CopySGBBorderTiles
+	jr .next
+.copyPaletteLibrary
+	ld bc, 256 tiles
+	ld a, BANK(SGBPaletteLibrary)
+	call FarCopyData
 	jr .next
 .notCopyingTileData
 	ld bc, 256 tiles

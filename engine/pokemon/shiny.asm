@@ -81,6 +81,9 @@ GetShinyPaletteFromIdentity:
 	ld a, [wOnCGB]
 	and a
 	jr nz, NoShinyPalette
+	ld a, [wOnSGB]
+	and a
+	jr z, NoShinyPalette
 	call IsShinyMon
 	jr nz, NoShinyPalette
 	ld a, d

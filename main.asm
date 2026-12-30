@@ -381,3 +381,7 @@ INCLUDE "engine/pokemon/generate_dvs.asm"
 SECTION "Shiny Pokemon", ROMX
 
 INCLUDE "engine/pokemon/shiny.asm"
+
+SECTION "SGB Palette Library", ROMX
+
+INCLUDE "data/sgb/sgb_palette_library.asm"
