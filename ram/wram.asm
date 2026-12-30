@@ -249,7 +249,9 @@ wPlayerMonNumber:: db
 ; the address of the menu cursor's current location within wTileMap
 wMenuCursorLocation:: dw
 
-	ds 2
+; Selected bag pocket, retained while using or tossing an item.
+wBagPocket:: db
+	ds 1
 
 ; how many times should HandleMenuInput poll the joypad state before it returns?
 wMenuJoypadPollCount:: db
@@ -361,6 +363,13 @@ NEXTU
 ; List of bag items that has been filtered to a certain type of items,
 ; such as drinks or fossils.
 wFilteredBagItems:: ds 4
+
+NEXTU
+; Temporary pocket view. The underlying bag and save format stay unchanged.
+wPocketBagList::
+wPocketBagCount:: db
+wPocketBagItems:: ds BAG_ITEM_CAPACITY * 2 + 1
+wPocketBagAction:: db
 
 NEXTU
 ; Saved copy of OAM for the first frame of the animation to make it easy to

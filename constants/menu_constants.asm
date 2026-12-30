@@ -1,6 +1,15 @@
 DEF BAG_ITEM_CAPACITY EQU 20
 DEF PC_ITEM_CAPACITY  EQU 50
 
+; Bag pocket order in the left/right selector.
+	const_def
+	const BAG_POCKET_ITEMS
+	const BAG_POCKET_MEDICINE
+	const BAG_POCKET_BALLS
+	const BAG_POCKET_MACHINES
+	const BAG_POCKET_KEY_ITEMS
+DEF NUM_BAG_POCKETS EQU const_value
+
 ; text box IDs
 	const_def 1
 	const MESSAGE_BOX                       ; $01

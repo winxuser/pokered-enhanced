@@ -2,6 +2,26 @@
 ; [wListMenuID] = list menu ID
 ; [wListPointer] = address of the list (2 bytes)
 DisplayListMenuID::
+	ld a, [wListMenuID]
+	cp ITEMLISTMENU
+	jr nz, DisplayListMenuID_Unfiltered
+	ld a, [wListPointer]
+	cp LOW(wNumBagItems)
+	jr nz, DisplayListMenuID_Unfiltered
+	ld a, [wListPointer + 1]
+	cp HIGH(wNumBagItems)
+	jr nz, DisplayListMenuID_Unfiltered
+	jpfar DisplayPocketBag
+
+IsPocketBagList:
+	ld a, [wListPointer]
+	cp LOW(wPocketBagList)
+	ret nz
+	ld a, [wListPointer + 1]
+	cp HIGH(wPocketBagList)
+	ret
+
+DisplayListMenuID_Unfiltered::
 	xor a
 	ldh [hAutoBGTransferEnabled], a ; disable auto-transfer
 	ld a, 1
@@ -50,7 +70,11 @@ DisplayListMenuID::
 	ld [wTopMenuItemY], a
 	ld a, 5
 	ld [wTopMenuItemX], a
+	call IsPocketBagList
 	ld a, PAD_A | PAD_B | PAD_SELECT
+	jr nz, .watchedKeys
+	or PAD_LEFT | PAD_RIGHT
+.watchedKeys
 	ld [wMenuWatchedKeys], a
 	ld c, 10
 	call DelayFrames
@@ -59,6 +83,10 @@ DisplayListMenuIDLoop::
 	xor a
 	ldh [hAutoBGTransferEnabled], a ; disable transfer
 	call PrintListMenuEntries
+	call IsPocketBagList
+	jr nz, .noPocketHeader
+	farcall DrawBagPocketHeading
+.noPocketHeader
 	ld a, 1
 	ldh [hAutoBGTransferEnabled], a ; enable transfer
 	call Delay3
@@ -175,6 +203,15 @@ DisplayListMenuIDLoop::
 	bit B_PAD_SELECT, a
 	jp nz, HandleItemListSwapping ; if so, allow the player to swap menu entries
 	ld b, a
+	and PAD_LEFT | PAD_RIGHT
+	jr z, .scrollList
+	call IsPocketBagList
+	jr nz, .scrollList
+	ld a, b
+	and PAD_LEFT | PAD_RIGHT
+	ld [wPocketBagAction], a
+	jp ExitListMenu
+.scrollList
 	bit B_PAD_DOWN, b
 	ld hl, wListScrollOffset
 	jr z, .upPressed
