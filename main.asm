@@ -395,3 +395,83 @@ INCLUDE "engine/pokemon/calc_stats.asm"
 SECTION "Machine Names", ROMX
 
 INCLUDE "engine/items/machine_name.asm"
+
+
+; Empty sections reserve the remaining MBC3 banks without consuming space.
+; The final bank forces RGBLINK to emit the full 2 MiB ROM.
+SECTION "bank34", ROMX
+SECTION "bank35", ROMX
+SECTION "bank36", ROMX
+SECTION "bank37", ROMX
+SECTION "bank38", ROMX
+SECTION "bank39", ROMX
+SECTION "bank3A", ROMX
+SECTION "bank3B", ROMX
+SECTION "bank3C", ROMX
+SECTION "bank3D", ROMX
+SECTION "bank3E", ROMX
+SECTION "bank3F", ROMX
+SECTION "bank40", ROMX
+SECTION "bank41", ROMX
+SECTION "bank42", ROMX
+SECTION "bank43", ROMX
+SECTION "bank44", ROMX
+SECTION "bank45", ROMX
+SECTION "bank46", ROMX
+SECTION "bank47", ROMX
+SECTION "bank48", ROMX
+SECTION "bank49", ROMX
+SECTION "bank4A", ROMX
+SECTION "bank4B", ROMX
+SECTION "bank4C", ROMX
+SECTION "bank4D", ROMX
+SECTION "bank4E", ROMX
+SECTION "bank4F", ROMX
+SECTION "bank50", ROMX
+SECTION "bank51", ROMX
+SECTION "bank52", ROMX
+SECTION "bank53", ROMX
+SECTION "bank54", ROMX
+SECTION "bank55", ROMX
+SECTION "bank56", ROMX
+SECTION "bank57", ROMX
+SECTION "bank58", ROMX
+SECTION "bank59", ROMX
+SECTION "bank5A", ROMX
+SECTION "bank5B", ROMX
+SECTION "bank5C", ROMX
+SECTION "bank5D", ROMX
+SECTION "bank5E", ROMX
+SECTION "bank5F", ROMX
+SECTION "bank60", ROMX
+SECTION "bank61", ROMX
+SECTION "bank62", ROMX
+SECTION "bank63", ROMX
+SECTION "bank64", ROMX
+SECTION "bank65", ROMX
+SECTION "bank66", ROMX
+SECTION "bank67", ROMX
+SECTION "bank68", ROMX
+SECTION "bank69", ROMX
+SECTION "bank6A", ROMX
+SECTION "bank6B", ROMX
+SECTION "bank6C", ROMX
+SECTION "bank6D", ROMX
+SECTION "bank6E", ROMX
+SECTION "bank6F", ROMX
+SECTION "bank70", ROMX
+SECTION "bank71", ROMX
+SECTION "bank72", ROMX
+SECTION "bank73", ROMX
+SECTION "bank74", ROMX
+SECTION "bank75", ROMX
+SECTION "bank76", ROMX
+SECTION "bank77", ROMX
+SECTION "bank78", ROMX
+SECTION "bank79", ROMX
+SECTION "bank7A", ROMX
+SECTION "bank7B", ROMX
+SECTION "bank7C", ROMX
+SECTION "bank7D", ROMX
+SECTION "bank7E", ROMX
+SECTION "bank7F", ROMX

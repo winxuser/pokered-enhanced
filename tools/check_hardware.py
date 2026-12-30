@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 
-def check_rom(data):
+def check_rom(data, require_full_mbc3=False):
     errors = []
     if len(data) < 0x150:
         return ["ROM is too short to contain a cartridge header"]
@@ -25,6 +25,8 @@ def check_rom(data):
     expect(0x14B, 0x33, "new licensee code selector")
 
     size_code = data[0x148]
+    if require_full_mbc3:
+        expect(0x148, 0x06, "2 MiB MBC3 ROM size")
     if size_code > 6:
         errors.append(f"ROM size code ${size_code:02X} exceeds standard MBC3 capacity")
     else:
@@ -132,6 +134,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-sgb-layout", action="store_true",
                         help="require linker symbols and validate the SGB palette layout")
+    parser.add_argument("--require-full-mbc3", action="store_true",
+                        help="require a full 2 MiB MBC3 image (128 ROM banks)")
     parser.add_argument("roms", nargs="+", type=Path)
     args = parser.parse_args()
     failed = False
@@ -142,7 +146,7 @@ def main():
             print(f"FAIL {path}: {error}", file=sys.stderr)
             failed = True
             continue
-        errors = check_rom(data)
+        errors = check_rom(data, args.require_full_mbc3)
         layout_checked = False
         sym_path = path.with_suffix(".sym")
         if not errors and (sym_path.exists() or args.require_sgb_layout):
