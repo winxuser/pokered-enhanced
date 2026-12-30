@@ -66,6 +66,7 @@ SetPal_Battle:
 	ld a, [wEnemyHPBarColor]
 	add PAL_GREENBAR
 	ld [hl], a
+	farcall ApplySGBBattleTrainerPalettes
 	ld hl, wPalPacket
 	ld de, BlkPacket_Battle
 	ld a, SET_PAL_BATTLE
