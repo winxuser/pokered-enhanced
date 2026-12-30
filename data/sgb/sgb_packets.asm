@@ -320,3 +320,39 @@ DataSndPacket8:
 	db  $60                 ; rts
 	db  $EA                 ; nop
 	db  $EA                 ; nop
+
+; Native SGB screen layouts. All rectangles use inclusive tile coordinates.
+; Battle: palette 0 covers the player's HUD and dialogue box; palette 1
+; covers the enemy HUD. Palettes 2 and 3 are reserved for the two portraits.
+BlkPacket_SGBBattle:
+	ATTR_BLK 3
+	ATTR_BLK_DATA %111, 1,1,0, 00,00, 10,03
+	ATTR_BLK_DATA %011, 2,2,0, 00,04, 08,11
+	ATTR_BLK_DATA %011, 3,3,0, 11,00, 19,06
+	ds 12, 0
+
+; Status page 1: portrait, HP/name panel, stats, and type/ID/OT panel.
+BlkPacket_SGBStatus:
+	ATTR_BLK 3
+	ATTR_BLK_DATA %111, 1,1,0, 01,00, 07,06
+	ATTR_BLK_DATA %011, 2,2,0, 00,08, 08,17
+	ATTR_BLK_DATA %011, 3,3,0, 09,08, 19,17
+	ds 12, 0
+
+; Status page 2: keep the sprite palette; use one colour for the entire
+; move list so long move names do not change colour halfway through.
+; Only the attributes need updating when leaving page 1.
+BlkPacket_SGBStatusMoves:
+	ATTR_BLK 2
+	ATTR_BLK_DATA %111, 1,1,2, 01,00, 07,06
+	ATTR_BLK_DATA %011, 3,3,0, 09,00, 19,07
+	ds 2, 0
+
+; Pokédex: red frame, independent portrait, blue data, neutral description.
+; The number at row 8 is outside the seven-tile portrait.
+BlkPacket_SGBPokedex:
+	ATTR_BLK 3
+	ATTR_BLK_DATA %111, 1,1,0, 01,01, 07,07
+	ATTR_BLK_DATA %011, 2,2,0, 08,01, 18,08
+	ATTR_BLK_DATA %011, 3,3,0, 01,10, 18,16
+	ds 12, 0

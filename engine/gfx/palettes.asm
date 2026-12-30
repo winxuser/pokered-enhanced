@@ -66,9 +66,8 @@ SetPal_Battle:
 	ld a, [wEnemyHPBarColor]
 	add PAL_GREENBAR
 	ld [hl], a
-	farcall ApplySGBBattleTrainerPalettes
+	farcall ApplySGBBattlePalettes
 	ld hl, wPalPacket
-	ld de, BlkPacket_Battle
 	ld a, SET_PAL_BATTLE
 	ld [wDefaultPaletteCommand], a
 	ret
@@ -101,8 +100,19 @@ SetPal_StatusScreen:
 	ld a, [wStatusScreenHPBarColor]
 	add PAL_GREENBAR
 	ld [hl], a
+	farcall ApplySGBStatusPalettes
 	ld hl, wPalPacket
-	ld de, BlkPacket_StatusScreen
+	ret
+
+SetPal_StatusScreenMoves:
+	ld a, [wOnCGB]
+	and a
+	jp nz, SetPal_StatusScreen
+	ld a, [wOnSGB]
+	and a
+	jp z, SetPal_StatusScreen
+	ld hl, SGBNoPacket ; both pages share the same PAL_SET payload
+	ld de, BlkPacket_SGBStatusMoves
 	ret
 
 SetPal_PartyMenu:
@@ -119,8 +129,8 @@ SetPal_Pokedex:
 	call DeterminePaletteIDOutOfBattle
 	ld hl, wPalPacket + 3
 	call WriteMonPaletteID
+	farcall ApplySGBPokedexPalettes
 	ld hl, wPalPacket
-	ld de, BlkPacket_Pokedex
 	ret
 
 SetPal_Slots:
@@ -317,6 +327,7 @@ SetPalFunctions:
 	dw SetPal_PokemonWholeScreen
 	dw SetPal_GameFreakIntro
 	dw SetPal_TrainerCard
+	dw SetPal_StatusScreenMoves
 
 ; The length of the blk data of each badge on the Trainer Card.
 ; The Rainbow Badge has 3 entries because of its many colors.

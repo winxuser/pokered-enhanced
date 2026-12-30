@@ -11,5 +11,8 @@ SGBPaletteLibrary:
 	INCLUDE "data/sgb/sgb_trainer_palettes.asm"
 	ASSERT SGBPlayerPortraitPalette - SGBPaletteLibrary == SGB_PLAYER_PORTRAIT_PALETTE * 8
 	ASSERT SGB_TRAINER_PALETTE_BASE + NUM_TRAINERS == SGB_PLAYER_PORTRAIT_PALETTE
+	ASSERT @ - SGBPaletteLibrary == SGB_UI_HP_GREEN * 8
+	INCLUDE "data/sgb/sgb_ui_palettes.asm"
+	ASSERT @ - SGBPaletteLibrary == (SGB_UI_DEX_FRAME + 1) * 8
 	ds SGB_PALETTE_COUNT * 8 - (@ - SGBPaletteLibrary), 0
 	ASSERT @ - SGBPaletteLibrary == 256 tiles

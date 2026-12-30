@@ -385,4 +385,5 @@ INCLUDE "engine/pokemon/shiny.asm"
 SECTION "SGB Palette Library", ROMX
 
 INCLUDE "engine/gfx/sgb_trainer_palettes.asm"
+INCLUDE "engine/gfx/sgb_interface_palettes.asm"
 INCLUDE "data/sgb/sgb_palette_library.asm"

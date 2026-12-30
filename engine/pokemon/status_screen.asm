@@ -425,6 +425,15 @@ StatusScreen2:
 	hlcoord 9, 1
 	call PlaceString
 	farcall DrawSummaryGender
+	ld a, [wOnCGB]
+	and a
+	jr nz, .skipSGBPagePalette
+	ld a, [wOnSGB]
+	and a
+	jr z, .skipSGBPagePalette
+	ld b, SET_PAL_STATUS_SCREEN_MOVES
+	call RunPaletteCommand
+.skipSGBPagePalette
 	ld a, $1
 	ldh [hAutoBGTransferEnabled], a
 	call Delay3
