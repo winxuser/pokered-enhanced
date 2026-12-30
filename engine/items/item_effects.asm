@@ -120,9 +120,8 @@ ItemUseBall:
 	ld a, [wPartyCount] ; is party full?
 	cp PARTY_LENGTH
 	jr nz, .canUseBall
-	ld a, [wBoxCount] ; is box full?
-	cp MONS_PER_BOX
-	jp z, BoxFullCannotThrowBall
+	farcall CheckEnemyBoxCapacity
+	jp c, BoxFullCannotThrowBall
 
 .canUseBall
 	xor a
@@ -513,7 +512,7 @@ ItemUseBall:
 	ld [wPokedexNum], a
 	ld a, [wBattleType]
 	dec a ; is this the old man battle?
-	jr z, .oldManCaughtMon ; if so, don't give the player the caught Pokémon
+	jp z, .oldManCaughtMon ; if so, don't give the player the caught Pokémon
 
 	ld hl, ItemUseBallText05
 	call PrintText
@@ -557,6 +556,10 @@ ItemUseBall:
 
 .sendToBox
 	call ClearSprites
+	ld a, [wCurrentBoxNum]
+	push af
+	farcall SelectEnemyStorageBox
+	jr c, .storageUnavailable
 	call SendNewMonToBox
 	ld hl, ItemUseBallText07
 	CheckEvent EVENT_MET_BILL
@@ -564,7 +567,14 @@ ItemUseBall:
 	ld hl, ItemUseBallText08
 .printTransferredToPCText
 	call PrintText
+	pop af
+	farcall RestorePCStorageBox
 	jr .done
+.storageUnavailable
+	; Capacity was checked before the throw. Never write past a box
+	; if an invalid battle state nevertheless changes the result.
+	pop af
+	jp BoxFullCannotThrowBall
 
 .oldManCaughtMon
 	ld hl, ItemUseBallText05

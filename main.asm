@@ -397,6 +397,11 @@ SECTION "Machine Names", ROMX
 INCLUDE "engine/items/machine_name.asm"
 
 
+SECTION "Box Storage", ROMX
+
+INCLUDE "engine/pokemon/box_storage.asm"
+
+
 ; Empty sections reserve the remaining MBC3 banks without consuming space.
 ; The final bank forces RGBLINK to emit the full 2 MiB ROM.
 SECTION "bank34", ROMX

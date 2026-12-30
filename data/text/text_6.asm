@@ -225,7 +225,7 @@ _NoSurfingHereText::
 	prompt
 
 _BoxFullCannotThrowBallText::
-	text "The #MON BOX"
+	text "That collection"
 	line "is full! Can't"
 	cont "use that item!"
 	prompt

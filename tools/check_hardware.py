@@ -118,6 +118,64 @@ def check_sgb_layout(data, symbols):
     return errors
 
 
+def check_box_layout(data, symbols):
+    """Check all sixteen mapped box records and their linked pointer table."""
+    try:
+        length = symbols["wBoxDataEnd"][1] - symbols["wBoxDataStart"][1]
+        table_bank, table_address = symbols["BoxSRAMPointerTable"]
+        table = table_bank * 0x4000 + table_address - 0x4000
+        records = []
+        for index in range(1, 17):
+            bank, address = symbols[f"sBox{index}"]
+            if index <= 12:
+                checksum_bank, checksum = symbols[
+                    f"sBank{bank}IndividualBoxChecksums"]
+                checksum += (index - 1) % 6
+            else:
+                checksum_bank, checksum = symbols[f"sBox{index}Checksum"]
+            records.append((bank, address, checksum))
+            if checksum_bank != bank:
+                raise ValueError(f"box {index}: checksum is in the wrong SRAM bank")
+    except (KeyError, ValueError) as error:
+        return [f"box linker layout: {error}"]
+
+    errors = []
+    if length != 0x462:
+        errors.append("box record size changed from the legacy save format")
+    if not (1 <= table_bank <= 0x7f and 0x4000 <= table_address
+            and table_address + 16 * 5 <= 0x8000 and table + 16 * 5 <= len(data)):
+        return errors + ["box pointer table is outside a single ROMX bank"]
+    intervals = []
+    for index, (bank, address, checksum) in enumerate(records, 1):
+        if not (1 <= bank <= 3 and 0xa000 <= address
+                and address + length <= 0xc000 and 0xa000 <= checksum < 0xc000):
+            errors.append(f"box {index}: record or checksum outside cartridge RAM")
+        if index <= 12 and (bank, address) != (
+                2 + (index - 1) // 6, 0xa000 + ((index - 1) % 6) * length):
+            errors.append(f"box {index}: legacy SRAM address changed")
+        offset = table + (index - 1) * 5
+        expected = bytes([bank]) + address.to_bytes(2, "little") + checksum.to_bytes(2, "little")
+        if data[offset:offset + 5] != expected:
+            errors.append(f"box {index}: ROM pointer table differs from linked SRAM symbols")
+        intervals.extend(((bank, address, address + length, f"box {index}"),
+                          (bank, checksum, checksum + 1, f"box {index} checksum")))
+
+    # Protect the original main save and the two legacy aggregate checksums.
+    try:
+        bank, address = symbols["sGameData"]
+        intervals.append((bank, address, symbols["sMainDataCheckSum"][1] + 1, "main save"))
+        for bank in (2, 3):
+            _, address = symbols[f"sBank{bank}AllBoxesChecksum"]
+            intervals.append((bank, address, address + 1, "legacy box checksum"))
+    except KeyError as error:
+        return errors + [f"box linker layout: missing {error}"]
+    intervals.sort()
+    for left, right in zip(intervals, intervals[1:]):
+        if left[0] == right[0] and left[2] > right[1]:
+            errors.append(f"SRAM overlap: {left[3]} and {right[3]}")
+    return errors
+
+
 def rom0_usage(path):
     map_path = path.with_suffix(".map")
     try:
@@ -136,6 +194,8 @@ def main():
                         help="require linker symbols and validate the SGB palette layout")
     parser.add_argument("--require-full-mbc3", action="store_true",
                         help="require a full 2 MiB MBC3 image (128 ROM banks)")
+    parser.add_argument("--require-box-layout", action="store_true",
+                        help="validate all sixteen PC box records and pointers")
     parser.add_argument("roms", nargs="+", type=Path)
     args = parser.parse_args()
     failed = False
@@ -149,11 +209,13 @@ def main():
         errors = check_rom(data, args.require_full_mbc3)
         layout_checked = False
         sym_path = path.with_suffix(".sym")
-        if not errors and (sym_path.exists() or args.require_sgb_layout):
+        if not errors and (sym_path.exists() or args.require_sgb_layout or args.require_box_layout):
             try:
                 symbols = read_symbols(sym_path)
                 errors.extend(check_sgb_layout(data, symbols))
                 layout_checked = True
+                if args.require_box_layout:
+                    errors.extend(check_box_layout(data, symbols))
             except (OSError, UnicodeError) as error:
                 errors.append(f"SGB linker symbols: {error}")
         if errors:
@@ -166,6 +228,8 @@ def main():
             print("  SGB: 4096-byte palette payload and byte-sized location IDs verified")
         else:
             print("  SGB layout not checked (no linker symbols)")
+        if args.require_box_layout:
+            print("  PC: all 16 records, checksums and SRAM pointers verified")
         usage = rom0_usage(path)
         if usage:
             print(f"  ROM0: {usage[0]} bytes used, {usage[1]} bytes free")

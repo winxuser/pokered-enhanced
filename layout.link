@@ -184,6 +184,7 @@ ROMX $2C
 	"SGB Palette Library"
 	"Stat Calculation"
 	"Machine Names"
+	"Box Storage"
 ROMX $2D
 	"Pics 1"
 ROMX $2E
@@ -372,10 +373,13 @@ SRAM $0
 	"Sprite Buffers"
 SRAM $1
 	"Save Data"
+	"Extra Boxes 1"
 SRAM $2
 	"Saved Boxes 1"
+	"Extra Boxes 2"
 SRAM $3
 	"Saved Boxes 2"
+	"Extra Boxes 3"
 HRAM
 	"OAM DMA"
 	"HRAM"

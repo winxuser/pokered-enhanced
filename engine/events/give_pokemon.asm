@@ -7,15 +7,19 @@ _GivePokemon::
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH
 	jr c, .addToParty
-	ld a, [wBoxCount]
-	cp MONS_PER_BOX
-	jr nc, .boxFull
 ; add to box
 	xor a
 	ld [wEnemyBattleStatus3], a
 	ld a, [wCurPartySpecies]
 	ld [wEnemyMonSpecies2], a
 	callfar LoadEnemyMonData
+	ld a, [wCurrentBoxNum]
+	push af
+	farcall SelectEnemyStorageBox
+	jr nc, .store
+	pop af
+	jr .boxFull
+.store
 	call SetPokedexOwnedFlag
 	callfar SendNewMonToBox
 	ld hl, wStringBuffer
@@ -35,6 +39,8 @@ _GivePokemon::
 	ld [hl], '@'
 	ld hl, SentToBoxText
 	call PrintText
+	pop af
+	farcall RestorePCStorageBox
 	scf
 	ret
 .boxFull

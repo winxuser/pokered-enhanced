@@ -48,8 +48,20 @@ SECTION "Saved Boxes 2", SRAM
 sBank3AllBoxesChecksum:: db
 sBank3IndividualBoxChecksums:: ds 6
 
-; All 12 boxes fit within 2 SRAM banks
-	ASSERT box_n == NUM_BOXES, \
-		"boxes: Expected {d:NUM_BOXES} total boxes, got {d:box_n}"
+; Keep the original 12 slots and their checksums at their old addresses.
+SECTION "Extra Boxes 1", SRAM
+	boxes 2 ; sBox13 - sBox14
+sBox13Checksum:: db
+sBox14Checksum:: db
+
+SECTION "Extra Boxes 2", SRAM
+	boxes 1 ; sBox15
+sBox15Checksum:: db
+
+SECTION "Extra Boxes 3", SRAM
+	boxes 1 ; sBox16
+sBox16Checksum:: db
+
+	ASSERT box_n == NUM_BOXES
 
 ENDSECTION

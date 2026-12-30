@@ -165,7 +165,12 @@ BillsPCMenu:
 .next
 	ldcoord_a 18, 16
 	hlcoord 10, 16
-	ld de, BoxNoPCText
+	ld a, [wCurrentBoxNum]
+	and BOXES_PER_COLLECTION
+	ld de, NormalBoxPCText
+	jr z, .boxLabel
+	ld de, ShinyBoxPCText
+.boxLabel
 	call PlaceString
 	ld a, 1
 	ldh [hAutoBGTransferEnabled], a
@@ -212,18 +217,20 @@ BillsPCDeposit:
 	call PrintText
 	jp BillsPCMenu
 .partyLargeEnough
-	ld a, [wBoxCount]
-	cp MONS_PER_BOX
-	jr nz, .boxNotFull
-	ld hl, BoxFullText
-	call PrintText
-	jp BillsPCMenu
-.boxNotFull
 	ld hl, wPartyCount
 	call DisplayMonListMenu
 	jp c, BillsPCMenu
 	call DisplayDepositWithdrawMenu
 	jp nc, BillsPCMenu
+	ld a, [wCurrentBoxNum]
+	push af
+	farcall SelectPartyStorageBox
+	jr nc, .boxNotFull
+	pop af
+	ld hl, BoxFullText
+	call PrintText
+	jp BillsPCMenu
+.boxNotFull
 	ld a, [wCurPartySpecies]
 	call GetCryData
 	call PlaySoundWaitForCurrent
@@ -251,6 +258,8 @@ BillsPCDeposit:
 	ld [hl], '@'
 	ld hl, MonWasStoredText
 	call PrintText
+	pop af
+	farcall RestorePCStorageBox
 	jp BillsPCMenu
 
 BillsPCWithdraw:
@@ -346,8 +355,8 @@ BillsPCMenuText:
 	next "SEE YA!"
 	db "@"
 
-BoxNoPCText:
-	db "BOX No.@"
+NormalBoxPCText: db "NORMAL@"
+ShinyBoxPCText: db "SHINY@"
 
 KnowsHMMove::
 ; returns whether mon with party index [wWhichPokemon] knows an HM move

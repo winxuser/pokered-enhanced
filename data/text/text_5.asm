@@ -92,13 +92,9 @@ _SentToBoxText::
 	done
 
 _BoxIsFullText::
-	text "There's no more"
-	line "room for #MON!"
+	text "That collection"
+	line "is full!"
 
-	para "The #MON BOX"
-	line "is full and can't"
-	cont "accept any more!"
-
-	para "Change the BOX at"
-	line "a #MON CENTER!"
+	para "Make room at a"
+	line "#MON CENTER."
 	done

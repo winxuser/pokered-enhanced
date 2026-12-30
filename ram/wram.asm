@@ -623,6 +623,7 @@ wFallingObjectsMovementData:: ds 20
 NEXTU
 ; array of the number of mons in each box
 wBoxMonCounts:: ds NUM_BOXES
+wBoxCollectionPage:: db
 
 NEXTU
 wPriceTemp:: ds 3 ; BCD

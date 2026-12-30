@@ -1573,8 +1573,8 @@ _CantDepositLastMonText::
 	prompt
 
 _BoxFullText::
-	text "Oops! This Box is"
-	line "full of #MON."
+	text "That collection"
+	line "is full!"
 	prompt
 
 _MonIsTakenOutText::
