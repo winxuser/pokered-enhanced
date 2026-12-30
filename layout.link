@@ -372,6 +372,7 @@ VRAM
 	"VRAM"
 SRAM $0
 	"Sprite Buffers"
+	"Expanded Bag"
 SRAM $1
 	"Save Data"
 	"Extra Boxes 1"

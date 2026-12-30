@@ -81,7 +81,8 @@ LoadMainData:
 	call CopyData
 
 	and a
-	jp GoodCheckSum
+	call GoodCheckSum
+	farjp LoadExpandedBag
 
 LoadCurrentBoxData:
 	ld a, RAMG_SRAM_ENABLE
@@ -290,6 +291,7 @@ SavePartyAndDexData:
 SaveGameData::
 	ld a, $2
 	ld [wSaveFileStatus], a
+	farcall SaveExpandedBag
 	call SaveMainData
 	call SaveCurrentBoxData
 	jp SavePartyAndDexData

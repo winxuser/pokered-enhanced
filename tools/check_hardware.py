@@ -176,6 +176,37 @@ def check_box_layout(data, symbols):
     return errors
 
 
+def check_bag_layout(data, symbols):
+    """Check independent pocket capacities and the persistent SRAM allocation."""
+    try:
+        bank, address = symbols["PocketCapacities"]
+        offset = bank * 0x4000 + address - 0x4000
+        caps = data[offset:offset + 5]
+        if caps != bytes((40, 40, 20, 55, 40)):
+            return ["unexpected pocket capacities"]
+        size = 2 + 2 * sum(caps)
+        working = symbols["sBagWorking"][1]
+        saved = working + size
+        expected = {
+            "sBagWorking": working,
+            "sBagCount": working,
+            "sBagItems": working + 1,
+            "sBagSaved": saved,
+            "sBagSavedChecksum": saved + size,
+            "sBagSaveFormat": saved + size + 1,
+        }
+        if any(symbols[name] != (0, addr) for name, addr in expected.items()):
+            return ["expanded bag working and saved records are not contiguous in SRAM bank 0"]
+        hof_bank, hof_base = symbols["sHallOfFame"]
+        if hof_bank != 0 or working < hof_base + 50 * 6 * 16 or saved + size + 2 > 0xc000:
+            return ["expanded bag overlaps Hall of Fame or exceeds SRAM bank 0"]
+        if symbols["wPocketBagAction"][1] - symbols["wPocketBagItems"][1] != 2 * max(caps) + 1:
+            return ["pocket scratch list cannot fit the largest pocket"]
+    except KeyError as error:
+        return [f"bag linker layout: missing {error}"]
+    return []
+
+
 def rom0_usage(path):
     map_path = path.with_suffix(".map")
     try:
@@ -196,6 +227,8 @@ def main():
                         help="require a full 2 MiB MBC3 image (128 ROM banks)")
     parser.add_argument("--require-box-layout", action="store_true",
                         help="validate all sixteen PC box records and pointers")
+    parser.add_argument("--require-bag-layout", action="store_true",
+                        help="validate expanded bag capacity and SRAM layout")
     parser.add_argument("roms", nargs="+", type=Path)
     args = parser.parse_args()
     failed = False
@@ -209,13 +242,15 @@ def main():
         errors = check_rom(data, args.require_full_mbc3)
         layout_checked = False
         sym_path = path.with_suffix(".sym")
-        if not errors and (sym_path.exists() or args.require_sgb_layout or args.require_box_layout):
+        if not errors and (sym_path.exists() or args.require_sgb_layout or args.require_box_layout or args.require_bag_layout):
             try:
                 symbols = read_symbols(sym_path)
                 errors.extend(check_sgb_layout(data, symbols))
                 layout_checked = True
                 if args.require_box_layout:
                     errors.extend(check_box_layout(data, symbols))
+                if args.require_bag_layout:
+                    errors.extend(check_bag_layout(data, symbols))
             except (OSError, UnicodeError) as error:
                 errors.append(f"SGB linker symbols: {error}")
         if errors:
@@ -230,6 +265,8 @@ def main():
             print("  SGB layout not checked (no linker symbols)")
         if args.require_box_layout:
             print("  PC: all 16 records, checksums and SRAM pointers verified")
+        if args.require_bag_layout:
+            print("  Bag: 195 independent pocket slots, working and saved SRAM records verified")
         usage = rom0_usage(path)
         if usage:
             print(f"  ROM0: {usage[0]} bytes used, {usage[1]} bytes free")

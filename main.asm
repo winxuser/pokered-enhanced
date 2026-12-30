@@ -404,6 +404,7 @@ INCLUDE "engine/pokemon/box_storage.asm"
 SECTION "Bag Pockets", ROMX
 
 INCLUDE "engine/menus/bag_pockets.asm"
+INCLUDE "engine/items/expanded_bag.asm"
 
 
 ; Empty sections reserve the remaining MBC3 banks without consuming space.

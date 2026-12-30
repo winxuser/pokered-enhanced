@@ -5,6 +5,14 @@
 ; [wItemQuantity] = item quantity
 ; sets carry flag if successful, unsets carry flag if unsuccessful
 AddItemToInventory_::
+	ld a, l
+	cp LOW(wNumBagItems)
+	jr nz, .legacy
+	ld a, h
+	cp HIGH(wNumBagItems)
+	jr nz, .legacy
+	farjp AddExpandedBagItem
+.legacy
 	ld a, [wItemQuantity] ; a = item quantity
 	push af
 	push bc
@@ -12,15 +20,6 @@ AddItemToInventory_::
 	push hl
 	push hl
 	ld d, PC_ITEM_CAPACITY ; how many items the PC can hold
-	ld a, LOW(wNumBagItems)
-	cp l
-	jr nz, .checkIfInventoryFull
-	ld a, HIGH(wNumBagItems)
-	cp h
-	jr nz, .checkIfInventoryFull
-; if the destination is the bag
-	ld d, BAG_ITEM_CAPACITY ; how many items the bag can hold
-.checkIfInventoryFull
 	ld a, [hl]
 	sub d
 	ld d, a
@@ -98,6 +97,14 @@ AddItemToInventory_::
 ; [wWhichPokemon] = index (within the inventory) of the item to remove
 ; [wItemQuantity] = quantity to remove
 RemoveItemFromInventory_::
+	ld a, l
+	cp LOW(wNumBagItems)
+	jr nz, .legacy
+	ld a, h
+	cp HIGH(wNumBagItems)
+	jr nz, .legacy
+	farjp RemoveExpandedBagItem
+.legacy
 	push hl
 	inc hl
 	ld a, [wWhichPokemon] ; index (within the inventory) of the item being removed

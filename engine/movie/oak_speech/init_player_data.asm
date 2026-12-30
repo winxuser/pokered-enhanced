@@ -18,6 +18,7 @@ InitPlayerData2:
 	call InitializeEmptyList
 	ld hl, wNumBagItems
 	call InitializeEmptyList
+	farcall InitExpandedBag
 	ld hl, wNumBoxItems
 	call InitializeEmptyList
 

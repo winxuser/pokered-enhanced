@@ -365,10 +365,10 @@ NEXTU
 wFilteredBagItems:: ds 4
 
 NEXTU
-; Temporary pocket view. The underlying bag and save format stay unchanged.
+; Temporary pocket view of the expanded SRAM-backed inventory.
 wPocketBagList::
 wPocketBagCount:: db
-wPocketBagItems:: ds BAG_ITEM_CAPACITY * 2 + 1
+wPocketBagItems:: ds MAX_POCKET_CAPACITY * 2 + 1
 wPocketBagAction:: db
 
 NEXTU
@@ -1782,7 +1782,7 @@ wPokedexSeen:: flag_array NUM_POKEMON
 wPokedexSeenEnd::
 
 wNumBagItems:: db
-; item, quantity
+; Legacy space retained to avoid moving other saved fields.
 wBagItems:: ds BAG_ITEM_CAPACITY * 2 + 1
 
 wPlayerMoney:: ds 3 ; BCD

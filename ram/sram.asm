@@ -9,6 +9,14 @@ sSpriteBuffer2:: ds SPRITEBUFFERSIZE
 sHallOfFame:: ds HOF_TEAM * HOF_TEAM_CAPACITY
 
 
+SECTION "Expanded Bag", SRAM
+sBagWorking::
+sBagCount:: db
+sBagItems:: ds TOTAL_BAG_CAPACITY * 2 + 1
+sBagSaved:: ds EXPANDED_BAG_SIZE
+sBagSavedChecksum:: db
+sBagSaveFormat:: db
+
 SECTION "Save Data", SRAM
 
 	ds $598

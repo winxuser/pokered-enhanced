@@ -1,4 +1,4 @@
-; Display a filtered view of the ordinary bag. The old list engine still
+; Display a filtered view of the expanded SRAM-backed bag. The old list engine still
 ; handles Use, Toss, quantity selection, and SELECT-based stack swapping.
 ; Only the final selected index is translated back to the real bag.
 
@@ -96,12 +96,13 @@ BuildPocketBagList::
 	xor a
 	ld [wPocketBagCount], a
 	ld [wPocketBagAction], a
-	ld hl, wBagItems
+	call OpenExpandedBag
+	ld hl, sBagItems
 	ld de, wPocketBagItems
 	ld a, [wNumBagItems]
-	cp BAG_ITEM_CAPACITY + 1
+	cp TOTAL_BAG_CAPACITY + 1
 	jr c, .countOK
-	ld a, BAG_ITEM_CAPACITY
+	ld a, TOTAL_BAG_CAPACITY
 .countOK
 	ld b, a
 	and a
@@ -129,7 +130,7 @@ BuildPocketBagList::
 .done
 	ld a, $ff
 	ld [de], a
-	ret
+	jp CloseExpandedBag
 
 ClampPocketCursor:
 	ld a, [wCurrentMenuItem]
@@ -153,8 +154,9 @@ ClampPocketCursor:
 ; pockets and their order. If two stacks were merged, compact the list.
 ; HL reads the original bag, DE writes it, BC reads the pocket view.
 CommitPocketBagList::
-	ld hl, wBagItems
-	ld de, wBagItems
+	call OpenExpandedBag
+	ld hl, sBagItems
+	ld de, sBagItems
 	ld bc, wPocketBagItems
 .loop
 	ld a, [hli]
@@ -188,18 +190,25 @@ CommitPocketBagList::
 	ld a, $ff
 	ld [de], a
 	ld a, e
-	sub LOW(wBagItems)
+	sub LOW(sBagItems)
+	ld e, a
+	ld a, d
+	sbc HIGH(sBagItems)
 	srl a
+	rr e
+	ld a, e
+	ld [sBagCount], a
 	ld [wNumBagItems], a
-	ret
+	jp CloseExpandedBag
 
 ; The list menu returned a pocket-relative slot. Resolve it to the physical
 ; slot used by RemoveItemFromInventory, item effects, shops and PC deposit.
 RemapPocketItemIndex::
+	call OpenExpandedBag
 	ld a, [wWhichPokemon]
 	ld c, a
 	ld b, 0
-	ld hl, wBagItems
+	ld hl, sBagItems
 .loop
 	ld a, [hli]
 	cp $ff
@@ -217,9 +226,9 @@ RemapPocketItemIndex::
 .found
 	ld a, b
 	ld [wWhichPokemon], a
-	and a
-	ret
+	jp CloseExpandedBag
 .invalid
+	call CloseExpandedBag
 	scf
 	ret
 
@@ -234,15 +243,28 @@ DrawBagPocketHeading::
 	ld d, [hl]
 	ld e, a
 	hlcoord 5, 3
-	jp PlaceString
+	call PlaceString
+	hlcoord 14, 3
+	ld de, wPocketBagCount
+	lb bc, LEADING_ZEROES | 1, 2
+	call PrintNumber
+	hlcoord 16, 3
+	ld [hl], "/"
+	ld a, [wBagPocket]
+	call GetPocketCapacity
+	ld d, h
+	ld e, l
+	hlcoord 17, 3
+	lb bc, LEADING_ZEROES | 1, 2
+	jp PrintNumber
 
 BagPocketHeadings:
 	dw .items, .medicine, .balls, .machines, .keyItems
-.items    db "ITEMS     1/5@"
-.medicine db "MEDICINE  2/5@"
-.balls    db "BALLS     3/5@"
-.machines db "TM/HM     4/5@"
-.keyItems db "KEY ITEMS 5/5@"
+.items    db "ITEMS    @"
+.medicine db "MEDICINE @"
+.balls    db "BALLS    @"
+.machines db "TM/HM    @"
+.keyItems db "KEY ITEMS@"
 
 ; One explicit category for every standard item, in item ID order.
 BagPocketCategories:
