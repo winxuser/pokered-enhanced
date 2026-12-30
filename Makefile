@@ -98,7 +98,7 @@ compare: $(roms) $(patches)
 	@$(SHA1) -c roms.sha1
 
 check-hardware: $(roms)
-	python3 tools/check_hardware.py $(roms)
+	python3 tools/check_hardware.py --require-sgb-layout $(roms)
 
 tools:
 	$(MAKE) -C tools/

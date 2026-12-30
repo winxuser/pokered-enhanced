@@ -43,6 +43,79 @@ def check_rom(data):
     return errors
 
 
+def read_symbols(path):
+    symbols = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^([0-9a-fA-F]+):([0-9a-fA-F]{4})\s+(\S+)", line)
+        if match:
+            bank, address, name = match.groups()
+            symbols[name] = (int(bank, 16), int(address, 16))
+    return symbols
+
+
+def symbol_span(symbols, start_name, end_name, rom_size):
+    start_bank, start_address = symbols[start_name]
+    end_bank, end_address = symbols[end_name]
+    if not (1 <= start_bank <= 0x7F and start_bank == end_bank
+            and 0x4000 <= start_address < end_address <= 0x8000):
+        raise ValueError(f"{start_name}: span is not within one MBC3 ROMX bank")
+    start = start_bank * 0x4000 + start_address - 0x4000
+    end = end_bank * 0x4000 + end_address - 0x4000
+    if end > rom_size:
+        raise ValueError(f"{start_name}: span extends beyond ROM")
+    return start, end
+
+
+def check_sgb_layout(data, symbols):
+    """Validate the actual linked PAL_TRN payload and byte-sized map IDs."""
+    try:
+        library_start, library_end = symbol_span(
+            symbols, "SGBPaletteLibrary", "SGBPaletteLibraryEnd", len(data))
+        location_start, location_end = symbol_span(
+            symbols, "SGBMapLocationPalettes", "SGBMapLocationPalettesEnd", len(data))
+        map_start, map_end = symbol_span(
+            symbols, "MapSGBPaletteOverrides", "MapSGBPaletteOverridesEnd", len(data))
+    except (KeyError, ValueError) as error:
+        return [f"SGB linker layout: {error}"]
+
+    errors = []
+    if library_end - library_start != 512 * 8:
+        errors.append("PAL_TRN library is not exactly 4096 bytes")
+    if not library_start <= location_start < location_end <= library_end:
+        errors.append("location palettes are outside the PAL_TRN library")
+        return errors
+
+    offset_start = location_start - library_start
+    offset_end = location_end - library_start
+    if offset_start % 8 or offset_end % 8:
+        errors.append("location palettes are not aligned to 8-byte palette entries")
+        return errors
+    first, limit = offset_start // 8, offset_end // 8
+    if first != 0xD1 or limit > 0xFF:
+        errors.append("location palette IDs overlap normal/shiny palettes or the $FF sentinel")
+
+    # A map ID and its palette cache both occupy a single byte.
+    if not 1 <= map_end - map_start <= 255:
+        errors.append("map palette lookup is not byte-indexable")
+    for index, value in enumerate(data[map_start:map_end]):
+        if not (value < 0x3A or first <= value < limit or value == 0xFF):
+            errors.append(f"map ${index:02X}: invalid location palette ${value:02X}")
+
+    # Every location uses the same zero colour and outline. BGR555 bit 15
+    # must be clear in all four words, including the two location midtones.
+    background = 31 | (30 << 5) | (28 << 10)
+    outline = 3 | (4 << 5) | (5 << 10)
+    for index in range(first, limit):
+        start = library_start + index * 8
+        colours = [int.from_bytes(data[start + i:start + i + 2], "little")
+                   for i in range(0, 8, 2)]
+        if colours[0] != background or colours[3] != outline:
+            errors.append(f"location palette ${index:02X}: shared colours differ")
+        if any(colour & 0x8000 for colour in colours):
+            errors.append(f"location palette ${index:02X}: invalid BGR555 colour")
+    return errors
+
+
 def rom0_usage(path):
     map_path = path.with_suffix(".map")
     try:
@@ -57,6 +130,8 @@ def rom0_usage(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-sgb-layout", action="store_true",
+                        help="require linker symbols and validate the SGB palette layout")
     parser.add_argument("roms", nargs="+", type=Path)
     args = parser.parse_args()
     failed = False
@@ -68,19 +143,32 @@ def main():
             failed = True
             continue
         errors = check_rom(data)
+        layout_checked = False
+        sym_path = path.with_suffix(".sym")
+        if not errors and (sym_path.exists() or args.require_sgb_layout):
+            try:
+                symbols = read_symbols(sym_path)
+                errors.extend(check_sgb_layout(data, symbols))
+                layout_checked = True
+            except (OSError, UnicodeError) as error:
+                errors.append(f"SGB linker symbols: {error}")
         if errors:
             failed = True
             for error in errors:
                 print(f"FAIL {path}: {error}", file=sys.stderr)
             continue
         print(f"PASS {path}: {len(data) // 1024} KiB, {len(data) // 16384} ROM banks, DMG/SGB, MBC3 + 32 KiB RAM + battery")
+        if layout_checked:
+            print("  SGB: 4096-byte palette payload and byte-sized location IDs verified")
+        else:
+            print("  SGB layout not checked (no linker symbols)")
         usage = rom0_usage(path)
         if usage:
             print(f"  ROM0: {usage[0]} bytes used, {usage[1]} bytes free")
         else:
             print("  ROM0 usage unavailable (no recognised linker map summary)")
     if not failed:
-        print("Header checks passed. Boot and timing still require emulator/hardware testing.")
+        print("Cartridge checks passed. Boot, graphics and timing still require emulator/hardware testing.")
     return int(failed)
 
 
