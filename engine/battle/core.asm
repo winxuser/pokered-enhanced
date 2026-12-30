@@ -1430,8 +1430,7 @@ EnemySendOutFirstMon:
 	ldh [hStartTileID], a
 	hlcoord 15, 6
 	predef AnimateSendingOutMon
-	ld a, [wEnemyMonSpecies2]
-	call PlayCry
+	farcall PlayEnemyCryAndShiny
 	call DrawEnemyHUDAndHPBar
 	ld a, [wCurrentMenuItem]
 	and a
@@ -1762,8 +1761,7 @@ SendOutMon:
 	call PlayMoveAnimation
 	hlcoord 4, 11
 	predef AnimateSendingOutMon
-	ld a, [wCurPartySpecies]
-	call PlayCry
+	farcall PlayPlayerCryAndShiny
 	call PrintEmptyString
 	jp SaveScreenTilesToBuffer1
 
@@ -6804,7 +6802,7 @@ InitWildBattle:
 _InitBattleCommon:
 	ld b, SET_PAL_BATTLE_BLACK
 	call RunPaletteCommand
-	call SlidePlayerAndEnemySilhouettesOnScreen
+	farcall SlideBattleAndPlayWildShiny
 	xor a
 	ldh [hAutoBGTransferEnabled], a
 	ld hl, .emptyString

@@ -41,10 +41,28 @@ SetPal_Battle:
 	ld a, [wPlayerBattleStatus3]
 	ld hl, wBattleMonSpecies
 	call DeterminePaletteID
+	push af
+	farcall GetPlayerShinyPalette
+	pop af
+	inc e
+	jr z, .playerPalette
+	dec e
+	ld a, e
+.playerPalette
 	ld b, a
 	ld a, [wEnemyBattleStatus3]
 	ld hl, wEnemyMonSpecies2
 	call DeterminePaletteID
+	push bc
+	push af
+	farcall GetEnemyShinyPalette
+	pop af
+	pop bc
+	inc e
+	jr z, .enemyPalette
+	dec e
+	ld a, e
+.enemyPalette
 	ld c, a
 	ld hl, wPalPacket + 1
 	ld a, [wPlayerHPBarColor]
@@ -83,6 +101,14 @@ SetPal_StatusScreen:
 	ld a, $1 ; not pokemon
 .pokemon
 	call DeterminePaletteIDOutOfBattle
+	push af
+	farcall GetSummaryShinyPalette
+	pop af
+	inc e
+	jr z, .summaryPalette
+	dec e
+	ld a, e
+.summaryPalette
 	push af
 	ld hl, wPalPacket + 1
 	ld a, [wStatusScreenHPBarColor]

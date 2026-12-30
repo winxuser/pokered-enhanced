@@ -377,3 +377,7 @@ INCLUDE "engine/pokemon/gender.asm"
 SECTION "Pokemon DV RNG", ROMX
 
 INCLUDE "engine/pokemon/generate_dvs.asm"
+
+SECTION "Shiny Pokemon", ROMX
+
+INCLUDE "engine/pokemon/shiny.asm"

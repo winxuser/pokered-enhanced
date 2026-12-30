@@ -50,15 +50,15 @@ GetMonGender::
 	ld e, MON_GENDER_UNKNOWN
 	ret
 
-; HL = party/box Pokémon struct. Read the original species and DVs.
-GetGenderFromMonStruct:
+; HL = party/box Pokémon struct. Read original species and both DV bytes.
+GetMonIdentityFromStruct:
 	ld d, [hl]
 	ld bc, MON_DVS
 	add hl, bc
 	ld e, [hl]
 	inc hl
 	ld c, [hl]
-	jp GetMonGender
+	ret
 
 ; HL = tilemap destination; E = MON_GENDER_*.
 PrintMonGender:
@@ -75,29 +75,22 @@ PrintMonGender:
 	ld [hl], a
 	ret
 
-; These wrappers keep the Battle Core call sites the same size.
-; The original Pokémon's identity is retained during Transform.
-PlacePlayerHUDTilesWithGender::
-	farcall PlacePlayerHUDTiles
-	ld e, MON_GENDER_UNKNOWN
+; Return D = species, E = Attack/Defense DVs, C = Speed/Special DVs.
+; D = 0 for an invalid/missing identity.
+GetPlayerMonIdentity:
 	ld a, [wPlayerMonNumber]
 	cp PARTY_LENGTH
-	jr nc, .draw
+	jr nc, NoMonIdentity
 	ld hl, wPartyMon1
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	call GetGenderFromMonStruct
-.draw
-	hlcoord 11, 8
-	jp PrintMonGender
+	jp GetMonIdentityFromStruct
 
-PlaceEnemyHUDTilesWithGender::
-	farcall PlaceEnemyHUDTiles
-	ld e, MON_GENDER_UNKNOWN
+GetEnemyMonIdentity:
 	ld a, [wIsInBattle]
 	cp WILD_BATTLE
 	jr nz, .checkLink
-	; Unidentified ghosts must not reveal their species' gender.
+	; Unidentified ghosts must not reveal their identity.
 	ld hl, wEnemyMonNick
 	ld de, .ghostName
 	ld b, 6
@@ -109,20 +102,18 @@ PlaceEnemyHUDTilesWithGender::
 	inc hl
 	dec b
 	jr nz, .ghostLoop
-	ld e, MON_GENDER_UNKNOWN
-	jr .draw
+	jr NoMonIdentity
 .checkLink
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	jr nz, .activeEnemy
 	ld a, [wEnemyMonPartyPos]
 	cp PARTY_LENGTH
-	jr nc, .draw
+	jr nc, NoMonIdentity
 	ld hl, wEnemyMon1
 	ld bc, PARTYMON_STRUCT_LENGTH
 	call AddNTimes
-	call GetGenderFromMonStruct
-	jr .draw
+	jp GetMonIdentityFromStruct
 .activeEnemy
 	ld a, [wEnemyMonSpecies2]
 	ld d, a
@@ -135,17 +126,54 @@ PlaceEnemyHUDTilesWithGender::
 	ld e, [hl]
 	inc hl
 	ld c, [hl]
-	call GetMonGender
-.draw
-	hlcoord 2, 1
-	jp PrintMonGender
+	ret
 .ghostName
 	db "GHOST@"
 
+NoMonIdentity:
+	ld d, 0
+	ld e, 0
+	ld c, 0
+	ret
+
+; Keep existing Battle Core and status-screen call sites the same size.
+PlacePlayerHUDTilesWithGender::
+	farcall PlacePlayerHUDTiles
+	call GetPlayerMonIdentity
+	push bc
+	push de
+	call GetMonGender
+	hlcoord 11, 8
+	call PrintMonGender
+	pop de
+	pop bc
+	hlcoord 12, 8
+	jp PrintShinyIndicator
+
+PlaceEnemyHUDTilesWithGender::
+	farcall PlaceEnemyHUDTiles
+	call GetEnemyMonIdentity
+	push bc
+	push de
+	call GetMonGender
+	hlcoord 2, 1
+	call PrintMonGender
+	pop de
+	pop bc
+	hlcoord 3, 1
+	jp PrintShinyIndicator
+
 DrawSummaryGender::
 	ld hl, wLoadedMon
-	call GetGenderFromMonStruct
+	call GetMonIdentityFromStruct
+	push bc
+	push de
+	call GetMonGender
 	hlcoord 11, 2
-	jp PrintMonGender
+	call PrintMonGender
+	pop de
+	pop bc
+	hlcoord 12, 2
+	jp PrintShinyIndicator
 
 INCLUDE "data/pokemon/gender_ratios.asm"
