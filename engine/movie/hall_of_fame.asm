@@ -118,7 +118,7 @@ HoFShowMonOrPlayer:
 	predef LoadMonBackPic
 .next1
 	ld b, SET_PAL_POKEMON_WHOLE_SCREEN
-	ld c, 0
+	ld c, 2 ; back picture
 	call RunPaletteCommand
 	ld a, %11100100
 	ldh [rBGP], a
@@ -132,6 +132,13 @@ HoFShowMonOrPlayer:
 	sla e ; scroll more slowly on SGB
 .next2
 	call .ScrollPic ; scroll back pic left
+	ld a, [wHoFMonOrPlayer]
+	and a
+	jr nz, .frontReady
+	ld b, SET_PAL_POKEMON_WHOLE_SCREEN
+	ld c, 0 ; front picture
+	call RunPaletteCommand
+.frontReady
 	xor a
 	ldh [hSCY], a
 	ld c, a ; front pic

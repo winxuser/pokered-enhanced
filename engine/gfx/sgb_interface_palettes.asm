@@ -17,6 +17,10 @@ ApplySGBBattlePalettes::
 	call IsNativeSGB
 	ret z
 	call ApplySGBBattleTrainerPalettes
+	ld hl, wPalPacket + 5
+	call SelectSGBBackPalette
+	ld hl, wPalPacket + 7
+	call SelectSGBFrontPalette
 	ld hl, wPalPacket + 1
 	ld a, [wPlayerHPBarColor]
 	call WriteSGBHPBarPalette
@@ -29,6 +33,8 @@ ApplySGBStatusPalettes::
 	ld de, BlkPacket_StatusScreen
 	call IsNativeSGB
 	ret z
+	ld hl, wPalPacket + 3
+	call SelectSGBFrontPalette
 	ld hl, wPalPacket + 1
 	ld a, [wStatusScreenHPBarColor]
 	call WriteSGBHPBarPalette
@@ -44,6 +50,8 @@ ApplySGBPokedexPalettes::
 	ld de, BlkPacket_Pokedex
 	call IsNativeSGB
 	ret z
+	ld hl, wPalPacket + 3
+	call SelectSGBFrontPalette
 	ld hl, wPalPacket + 1
 	ld de, SGB_UI_DEX_FRAME
 	call WriteSGBInterfacePalette
@@ -73,3 +81,15 @@ WriteSGBInterfacePalette:
 	ld a, d
 	ld [hli], a
 	ret
+
+ApplySGBWholeScreenFrontPalette::
+	call IsNativeSGB
+	ret z
+	ld hl, wPalPacket + 1
+	jp SelectSGBFrontPalette
+
+ApplySGBWholeScreenBackPalette::
+	call IsNativeSGB
+	ret z
+	ld hl, wPalPacket + 1
+	jp SelectSGBBackPalette

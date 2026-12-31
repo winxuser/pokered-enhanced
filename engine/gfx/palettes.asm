@@ -259,14 +259,22 @@ SetPal_PokemonWholeScreen:
 	call CopyData
 	pop bc
 	ld a, c
-	and a
+	cp 1
 	ld de, PAL_BLACK
-	jr nz, .next
+	jr z, .next
 	ld a, [wWholeScreenPaletteMonSpecies]
 	call DeterminePaletteIDOutOfBattle
 .next
 	ld hl, wPalPacket + 1
 	call WriteMonPaletteID
+	ld a, c
+	cp 2
+	jr z, .back
+	farcall ApplySGBWholeScreenFrontPalette
+	jr .done
+.back
+	farcall ApplySGBWholeScreenBackPalette
+.done
 	ld hl, wPalPacket
 	ld de, BlkPacket_WholeScreen
 	ret
