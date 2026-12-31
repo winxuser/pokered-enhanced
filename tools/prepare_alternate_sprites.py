@@ -8,38 +8,23 @@ import sys
 root = Path("gfx/pokemon/vanilla")
 output = root / "generated.asm"
 files = {}
-species_dirs = {}
 for path in sorted(Path("data/pokemon/base_stats").glob("*.asm")):
     text = path.read_text()
     dex = re.search(r"\bdb (DEX_\w+)", text)
     pic = re.search(r'gfx/pokemon/front/([^"]+)\.pic', text)
     if dex and pic:
         files[dex[1]] = pic[1]
-        species_dirs[dex[1]] = path.stem
 order = re.findall(r"^\s*db (DEX_\w+|0)(?:\s|$)", Path("data/pokemon/dex_order.asm").read_text(), re.M)
 assert len(files) == 151 and len(order) == 190
 
 gs_root = Path("gfx/pokemon/gold_silver")
 
-def gs_picture(dex, side):
-    # Accept the source-tree species name and common Gen 2 folder spellings.
-    canonical = species_dirs[dex]
-    names = dict.fromkeys((canonical, files[dex], dex[4:].lower(),
-                          dex[4:].lower().replace("_", "__")))
-    if canonical == "farfetchd":
-        names["farfetch_d"] = None
-    for name in names:
-        path = gs_root / name / (side + ".png")
-        if path.is_file():
-            return path
-    return gs_root / canonical / (side + ".png")
-
 sets = [
     ("VanillaFront", {dex: root / "front" / (name + ".png") for dex, name in files.items()}),
     ("VanillaBack", {dex: root / "back" / (name + "b.png") for dex, name in files.items()}),
     ("GreenFront", {dex: Path("gfx/pokemon/front_rg") / (name + ".png") for dex, name in files.items()}),
-    ("GSFront", {dex: gs_picture(dex, "front") for dex in files}),
-    ("GSBack", {dex: gs_picture(dex, "back") for dex in files}),
+    ("GSFront", {dex: gs_root / "front" / (name + ".png") for dex, name in files.items()}),
+    ("GSBack", {dex: gs_root / "back" / (name + "b.png") for dex, name in files.items()}),
 ]
 available = []
 for label, paths in sets:
