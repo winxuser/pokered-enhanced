@@ -797,6 +797,7 @@ NEXTU
 wOptionsTextSpeedCursorX:: db
 wOptionsBattleAnimCursorX:: db
 wOptionsBattleStyleCursorX:: db
+wOptionsSoundCursorX:: db
 wOptionsCancelCursorX:: db
 
 NEXTU

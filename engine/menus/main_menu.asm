@@ -444,29 +444,38 @@ SaveScreenInfoText:
 
 DisplayOptionMenu:
 	hlcoord 0, 0
-	ld b, 3
-	ld c, 18
+	lb bc, 2, 18
 	call TextBoxBorder
-	hlcoord 0, 5
-	ld b, 3
-	ld c, 18
+	hlcoord 0, 4
+	lb bc, 2, 18
 	call TextBoxBorder
-	hlcoord 0, 10
-	ld b, 3
-	ld c, 18
+	hlcoord 0, 8
+	lb bc, 2, 18
 	call TextBoxBorder
+	hlcoord 0, 12
+	lb bc, 2, 18
+	call TextBoxBorder
+	ldh a, [hUILayoutFlags]
+	push af
+	set BIT_SINGLE_SPACED_LINES, a
+	ldh [hUILayoutFlags], a
 	hlcoord 1, 1
 	ld de, TextSpeedOptionText
 	call PlaceString
-	hlcoord 1, 6
+	hlcoord 1, 5
 	ld de, BattleAnimationOptionText
 	call PlaceString
-	hlcoord 1, 11
+	hlcoord 1, 9
 	ld de, BattleStyleOptionText
+	call PlaceString
+	hlcoord 1, 13
+	ld de, SoundOptionText
 	call PlaceString
 	hlcoord 2, 16
 	ld de, OptionMenuCancelText
 	call PlaceString
+	pop af
+	ldh [hUILayoutFlags], a
 	xor a
 	ld [wCurrentMenuItem], a
 	ld [wLastMenuItem], a
@@ -474,7 +483,7 @@ DisplayOptionMenu:
 	inc a ; 1 << BIT_FAST_TEXT_DELAY
 	ld [wLetterPrintingDelayFlags], a
 	ld [wOptionsCancelCursorX], a
-	ld a, 3 ; text speed cursor Y coordinate
+	ld a, 2 ; text speed cursor Y coordinate
 	ld [wTopMenuItemY], a
 	call SetCursorPositionsFromOptions
 	ld a, [wOptionsTextSpeedCursorX] ; text speed cursor X coordinate
@@ -515,48 +524,52 @@ DisplayOptionMenu:
 	jr nz, .downPressed
 	bit B_PAD_UP, b
 	jr nz, .upPressed
-	cp 8 ; cursor in Battle Animation section?
+	cp 6
 	jr z, .cursorInBattleAnimation
-	cp 13 ; cursor in Battle Style section?
+	cp 10
 	jr z, .cursorInBattleStyle
-	cp 16 ; cursor on Cancel?
-	jr z, .loop
-; cursor in Text Speed
+	cp 14
+	jr z, .cursorInSound
+	cp 16
+	jp z, .loop
 	bit B_PAD_LEFT, b
 	jp nz, .pressedLeftInTextSpeed
 	jp .pressedRightInTextSpeed
 .downPressed
 	cp 16
-	ld b, -13
-	ld hl, wOptionsTextSpeedCursorX
-	jr z, .updateMenuVariables
-	ld b, 5
-	cp 3
-	inc hl
-	jr z, .updateMenuVariables
-	cp 8
-	inc hl
-	jr z, .updateMenuVariables
-	ld b, 3
-	inc hl
+	jr z, .wrapDown
+	cp 14
+	jr z, .toCancel
+	add 4
+	jr .updateMenuVariables
+.wrapDown
+	ld a, 2
+	jr .updateMenuVariables
+.toCancel
+	ld a, 16
 	jr .updateMenuVariables
 .upPressed
-	cp 8
-	ld b, -5
-	ld hl, wOptionsTextSpeedCursorX
-	jr z, .updateMenuVariables
-	cp 13
-	inc hl
-	jr z, .updateMenuVariables
+	cp 2
+	jr z, .toCancel
 	cp 16
-	ld b, -3
-	inc hl
-	jr z, .updateMenuVariables
-	ld b, 13
-	inc hl
+	jr z, .fromCancel
+	sub 4
+	jr .updateMenuVariables
+.fromCancel
+	ld a, 14
 .updateMenuVariables
-	add b
 	ld [wTopMenuItemY], a
+	cp 16
+	ld e, 4
+	jr z, .cursorX
+	sub 2
+	srl a
+	srl a
+	ld e, a
+.cursorX
+	ld d, 0
+	ld hl, wOptionsTextSpeedCursorX
+	add hl, de
 	ld a, [hl]
 	ld [wTopMenuItemX], a
 	call PlaceUnfilledArrowMenuCursor
@@ -570,6 +583,24 @@ DisplayOptionMenu:
 	ld a, [wOptionsBattleStyleCursorX] ; battle style cursor X coordinate
 	xor 1 ^ 10 ; toggle between 1 and 10
 	ld [wOptionsBattleStyleCursorX], a
+	jp .eraseOldMenuCursor
+.cursorInSound
+	ld a, [wOptionsSoundCursorX]
+	bit B_PAD_LEFT, b
+	jr z, .soundRight
+	cp 12
+	jr z, .soundMono
+	ld a, 1
+	jr .storeSoundCursor
+.soundRight
+	cp 1
+	jr z, .soundMono
+	ld a, 12
+	jr .storeSoundCursor
+.soundMono
+	ld a, 7
+.storeSoundCursor
+	ld [wOptionsSoundCursorX], a
 	jp .eraseOldMenuCursor
 .pressedLeftInTextSpeed
 	ld a, [wOptionsTextSpeedCursorX] ; text speed cursor X coordinate
@@ -608,6 +639,10 @@ BattleStyleOptionText:
 	db   "BATTLE STYLE"
 	next " SHIFT    SET@"
 
+SoundOptionText:
+	db   "SOUND"
+	next " ORIG  MONO STEREO@"
+
 OptionMenuCancelText:
 	db "CANCEL@"
 
@@ -643,7 +678,20 @@ SetOptionsFromCursorPositions:
 .battleStyleShift
 	res BIT_BATTLE_SHIFT, d
 .storeOptions
-	ld a, d
+	ld a, [wOptionsSoundCursorX]
+	cp 7
+	jr z, .mono
+	cp 12
+	jr z, .stereo
+	xor a
+	jr .soundReady
+.mono
+	ld a, SOUND_MODE_MONO
+	jr .soundReady
+.stereo
+	ld a, SOUND_MODE_STEREO
+.soundReady
+	or d
 	ld [wOptions], a
 	ret
 
@@ -652,7 +700,7 @@ SetCursorPositionsFromOptions:
 	ld hl, TextSpeedOptionData + 1
 	ld a, [wOptions]
 	ld c, a
-	and $3f
+	and TEXT_DELAY_MASK
 	push bc
 	ld de, 2
 	call IsInArray
@@ -660,7 +708,7 @@ SetCursorPositionsFromOptions:
 	dec hl
 	ld a, [hl]
 	ld [wOptionsTextSpeedCursorX], a ; text speed cursor X coordinate
-	hlcoord 0, 3
+	hlcoord 0, 2
 	call .placeUnfilledRightArrow
 	sla c
 	ld a, 1 ; On
@@ -668,7 +716,7 @@ SetCursorPositionsFromOptions:
 	ld a, 10 ; Off
 .storeBattleAnimationCursorX
 	ld [wOptionsBattleAnimCursorX], a ; battle animation cursor X coordinate
-	hlcoord 0, 8
+	hlcoord 0, 6
 	call .placeUnfilledRightArrow
 	sla c
 	ld a, 1
@@ -676,7 +724,22 @@ SetCursorPositionsFromOptions:
 	ld a, 10
 .storeBattleStyleCursorX
 	ld [wOptionsBattleStyleCursorX], a ; battle style cursor X coordinate
-	hlcoord 0, 13
+	hlcoord 0, 10
+	call .placeUnfilledRightArrow
+	ld a, [wOptions]
+	and SOUND_MODE_MASK
+	ld b, a
+	cp SOUND_MODE_MONO
+	ld a, 7
+	jr z, .storeSoundCursorX
+	ld a, b
+	cp SOUND_MODE_STEREO
+	ld a, 12
+	jr z, .storeSoundCursorX
+	ld a, 1
+.storeSoundCursorX
+	ld [wOptionsSoundCursorX], a
+	hlcoord 0, 14
 	call .placeUnfilledRightArrow
 ; cursor in front of Cancel
 	hlcoord 0, 16

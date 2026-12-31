@@ -231,3 +231,68 @@ PlaySound::
 	pop de
 	pop hl
 	ret
+
+; Common routing for all three audio banks. C = logical channel, 0-7.
+; Original mode keeps the existing song-controlled panning. Mono centres
+; audible channels; Stereo separates the pulse channels when the song
+; permits both outputs. Effects on pulse/wave channels remain centred.
+RouteAudioChannel::
+	ld b, 0
+	ld hl, AudioOutputMasks
+	add hl, bc
+	ld d, [hl] ; both output bits for this hardware channel
+	ld a, c
+	cp CHAN8
+	jr z, .songPanning
+	cp CHAN5
+	jr nc, .centre
+	ld hl, wChannelSoundIDs + CHAN5
+	add hl, bc
+	ld a, [hl]
+	and a
+	jr nz, .centre
+.songPanning
+	ld a, [wStereoPanning]
+	and d
+	ld h, a
+	ld a, [wOptions]
+	and SOUND_MODE_MASK
+	cp SOUND_MODE_MONO
+	jr z, .mono
+	cp SOUND_MODE_STEREO
+	jr nz, .route
+	; Explicit one-sided panning (or silence) takes precedence.
+	ld a, h
+	cp d
+	jr nz, .route
+	ld a, c
+	and 3
+	jr z, .pulse1
+	dec a
+	jr nz, .route
+	ld h, AUDTERM_2_LEFT
+	jr .route
+.pulse1
+	ld h, AUDTERM_1_RIGHT
+	jr .route
+.mono
+	ld a, h
+	and a
+	jr z, .route
+.centre
+	ld h, d
+.route
+	ld a, d
+	cpl
+	ld d, a
+	ldh a, [rAUDTERM]
+	and d
+	or h
+	ld d, a
+	ldh [rAUDTERM], a
+	ret
+
+AudioOutputMasks:
+	REPT 2
+		db HW_CH1_ENABLE_MASK, HW_CH2_ENABLE_MASK, HW_CH3_ENABLE_MASK, HW_CH4_ENABLE_MASK
+	ENDR

@@ -842,41 +842,7 @@ Audio3_note_pitch:
 	ret
 
 Audio3_EnableChannelOutput:
-	ld b, 0
-	ld hl, Audio3_HWChannelEnableMasks
-	add hl, bc
-	ldh a, [rAUDTERM]
-	or [hl] ; set this channel's bits
-	ld d, a
-	ld a, c
-	cp CHAN8
-	jr z, .noiseChannelOrNoSfx
-	cp CHAN5
-	jr nc, .skip ; if sfx channel
-; If this isn't an SFX channel, try the corresponding SFX channel.
-	ld hl, wChannelSoundIDs + CHAN5
-	add hl, bc
-	ld a, [hl]
-	and a
-	jr nz, .skip
-.noiseChannelOrNoSfx
-; If this is the SFX noise channel or a music channel whose corresponding
-; SFX channel is off, apply stereo panning.
-	ld a, [wStereoPanning]
-	ld hl, Audio3_HWChannelEnableMasks
-	add hl, bc
-	and [hl]
-	ld d, a
-	ldh a, [rAUDTERM]
-	ld hl, Audio3_HWChannelDisableMasks
-	add hl, bc
-	and [hl] ; reset this channel's output bits
-	or d ; set this channel's output bits that enabled in [wStereoPanning]
-	ld d, a
-.skip
-	ld a, d
-	ldh [rAUDTERM], a
-	ret
+	jp RouteAudioChannel
 
 Audio3_ApplyDutyCycleAndSoundLength:
 	ld b, 0
@@ -951,6 +917,10 @@ Audio3_ApplyWavePatternAndFrequency:
 	ld [hl], e ; store frequency low byte
 	inc hl
 	ld [hl], d ; store frequency high byte
+	; Cry pitch offsets belong to SFX channels, never the background music.
+	ld a, c
+	cp CHAN5
+	ret c
 	call Audio3_ApplyFrequencyModifier
 	ret
 
@@ -1718,10 +1688,6 @@ Audio3_HWChannelBaseAddresses:
 Audio3_HWChannelDisableMasks:
 	db HW_CH1_DISABLE_MASK, HW_CH2_DISABLE_MASK, HW_CH3_DISABLE_MASK, HW_CH4_DISABLE_MASK ; channels 0-3
 	db HW_CH1_DISABLE_MASK, HW_CH2_DISABLE_MASK, HW_CH3_DISABLE_MASK, HW_CH4_DISABLE_MASK ; channels 4-7
-
-Audio3_HWChannelEnableMasks:
-	db HW_CH1_ENABLE_MASK, HW_CH2_ENABLE_MASK, HW_CH3_ENABLE_MASK, HW_CH4_ENABLE_MASK ; channels 0-3
-	db HW_CH1_ENABLE_MASK, HW_CH2_ENABLE_MASK, HW_CH3_ENABLE_MASK, HW_CH4_ENABLE_MASK ; channels 4-7
 
 Audio3_Pitches:
 INCLUDE "audio/notes.asm"
