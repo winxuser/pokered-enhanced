@@ -46,3 +46,30 @@ SGBVariantOmastar:
 SGBVariantDragonite:
 	RGB 31,30,28, 31,24,13, 10,19,13, 03,04,05
 	RGB 31,30,28, 19,26,12, 25,14,20, 03,04,05
+
+; Early pictures use dithering for shading rather than solid colour masks.
+; Preserve light-to-dark contrast and keep both shades within the main
+; species hue, except where a light detail colour works with the artwork.
+ASSERT @ - SGBPaletteLibrary == SGB_LEGACY_PALETTE_BASE * 8
+SGBLegacyShadeRamps:
+	table_width 8
+	RGB 31,30,28, 19,27,15, 08,17,10, 03,04,05 ; leaf
+	RGB 31,30,28, 31,25,26, 08,18,12, 03,04,05 ; pale flower / green body
+	RGB 31,30,28, 19,25,30, 09,15,24, 03,04,05 ; blue
+	RGB 31,30,28, 16,21,28, 06,11,20, 03,04,05 ; deep blue
+	RGB 31,30,28, 18,26,26, 07,16,19, 03,04,05 ; teal
+	RGB 31,30,28, 28,25,30, 17,15,23, 03,04,05 ; lavender
+	RGB 31,30,28, 23,18,28, 12,08,19, 03,04,05 ; violet
+	RGB 31,30,28, 31,22,20, 24,09,09, 03,04,05 ; red
+	RGB 31,30,28, 31,24,15, 24,13,06, 03,04,05 ; orange
+	RGB 31,30,28, 31,28,15, 23,17,05, 03,04,05 ; gold
+	RGB 31,30,28, 28,23,16, 17,11,07, 03,04,05 ; brown
+	RGB 31,30,28, 30,28,23, 19,17,13, 03,04,05 ; cream
+	RGB 31,30,28, 31,24,27, 22,13,19, 03,04,05 ; rose
+	RGB 31,30,28, 25,26,26, 14,15,17, 03,04,05 ; slate
+	RGB 31,30,28, 23,20,27, 13,10,18, 04,03,07 ; ghost
+	RGB 31,30,28, 25,27,15, 13,18,07, 03,04,05 ; olive
+	RGB 31,30,28, 23,23,25, 10,10,13, 03,04,05 ; charcoal
+	RGB 31,30,28, 20,27,23, 08,17,15, 03,04,05 ; sea green
+	RGB 31,30,28, 16,24,29, 22,18,13, 03,04,05 ; blue body / subdued shell or belly
+	assert_table_length SGB_LEGACY_PALETTE_END - SGB_LEGACY_PALETTE_BASE

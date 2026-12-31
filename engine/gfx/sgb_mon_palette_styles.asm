@@ -86,6 +86,35 @@ SelectSGBMonPaletteVariant:
 	ret
 .done
 	pop hl
+	; Gold/Silver retains its original species colours. Earlier artwork
+	; uses the legacy shade ramps unless an art-specific variant matched.
+	ld a, c
+	and SGB_STYLE_GS_BOTH
+	ret nz
+	ld a, b
+	dec a
+	ld e, a
+	ld a, d
+	ld d, 0
+	push hl
+	ld hl, SGBLegacyMonPalettes
+	add hl, de
+	add hl, de
+	and a
+	jr z, .readLegacy
+	inc hl
+.readLegacy
+	ld a, [hl]
+	pop hl
+	and a
+	ret z ; use the existing species palette
+	ld [hli], a
+	cp LOW(SGB_LEGACY_PALETTE_BASE)
+	ld a, 0
+	jr c, .writePage
+	inc a
+.writePage
+	ld [hl], a
 	ret
 
 MACRO sgb_style_variant
@@ -112,3 +141,5 @@ SGBMonStyleVariants:
 	sgb_style_variant DEX_OMASTAR, SGB_STYLE_SW_FRONT | SGB_STYLE_RB_FRONT | SGB_STYLE_GREEN_FRONT, SGBVariantOmastar
 	sgb_style_variant DEX_DRAGONITE, SGB_STYLE_GS_FRONT, SGBVariantDragonite
 	db 0
+
+INCLUDE "data/sgb/sgb_legacy_mon_palettes.asm"
