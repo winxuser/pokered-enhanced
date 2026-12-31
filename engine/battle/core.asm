@@ -2842,18 +2842,17 @@ PrintMenuItem:
 	hlcoord 0, 7
 	lb bc, 4, 9
 	call TextBoxBorder
-	ld de, MoveInfoText
 	ld a, [wPlayerDisabledMove]
 	swap a
 	and $f
 	ld b, a
 	ld a, [wCurrentMenuItem]
 	cp b
-	jr nz, .heading
+	jr nz, .getMoveInfo
 	ld de, DisabledText
-.heading
 	hlcoord 1, 7
 	call PlaceString
+.getMoveInfo
 
 	; Get the highlighted move and its actual PP, including PP Ups.
 	ld hl, wCurrentMenuItem
@@ -2945,8 +2944,6 @@ PrintMenuItem:
 	ldh [hAutoBGTransferEnabled], a
 	jp Delay3
 
-MoveInfoText:
-	db "MOVE INFO@"
 DisabledText:
 	db "DISABLED!@"
 MovePPText:
