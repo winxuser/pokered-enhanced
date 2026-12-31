@@ -201,6 +201,7 @@ SECTION "Battle Core", ROMX
 
 INCLUDE "engine/battle/core.asm"
 INCLUDE "engine/battle/effects.asm"
+INCLUDE "data/battle/move_priorities.asm"
 
 
 SECTION "bank10", ROMX
