@@ -444,16 +444,7 @@ SaveScreenInfoText:
 
 DisplayOptionMenu:
 	hlcoord 0, 0
-	lb bc, 2, 18
-	call TextBoxBorder
-	hlcoord 0, 4
-	lb bc, 2, 18
-	call TextBoxBorder
-	hlcoord 0, 8
-	lb bc, 2, 18
-	call TextBoxBorder
-	hlcoord 0, 12
-	lb bc, 2, 18
+	lb bc, 16, 18
 	call TextBoxBorder
 	ldh a, [hUILayoutFlags]
 	push af
