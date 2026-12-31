@@ -2838,24 +2838,24 @@ SwapMovesInMenu:
 PrintMenuItem:
 	xor a
 	ldh [hAutoBGTransferEnabled], a
-	hlcoord 0, 8
-	ld b, 3
-	ld c, 9
+	; Four information rows, sharing the bottom border with the move list.
+	hlcoord 0, 7
+	lb bc, 4, 9
 	call TextBoxBorder
+	ld de, MoveInfoText
 	ld a, [wPlayerDisabledMove]
-	and a
-	jr z, .notDisabled
 	swap a
 	and $f
 	ld b, a
 	ld a, [wCurrentMenuItem]
 	cp b
-	jr nz, .notDisabled
-	hlcoord 1, 10
+	jr nz, .heading
 	ld de, DisabledText
+.heading
+	hlcoord 1, 7
 	call PlaceString
-	jr .moveDisabled
-.notDisabled
+
+	; Get the highlighted move and its actual PP, including PP Ups.
 	ld hl, wCurrentMenuItem
 	dec [hl]
 	xor a
@@ -2863,54 +2863,102 @@ PrintMenuItem:
 	ld hl, wBattleMonMoves
 	ld a, [wCurrentMenuItem]
 	ld c, a
-	ld b, $0 ; which item in the menu is the cursor pointing to? (0-3)
-	add hl, bc ; point to the item (move) in memory
+	ld b, 0
+	add hl, bc
 	ld a, [hl]
-	ld [wPlayerSelectedMove], a ; update wPlayerSelectedMove even if the move
-	                            ; isn't actually selected (just pointed to by the cursor)
+	ld [wPlayerSelectedMove], a
 	ld a, [wPlayerMonNumber]
 	ld [wWhichPokemon], a
 	ld a, BATTLE_MON_DATA
 	ld [wMonDataLocation], a
 	callfar GetMaxPP
+	ld a, [wPlayerBattleStatus3]
+	bit TRANSFORMED, a
+	jr z, .maxPPReady
+	; Transform gives each copied move five PP.
+	ld a, 5
+	ld [wMaxPP], a
+.maxPPReady
 	ld hl, wCurrentMenuItem
 	ld c, [hl]
 	inc [hl]
-	ld b, $0
+	ld b, 0
 	ld hl, wBattleMonPP
 	add hl, bc
 	ld a, [hl]
 	and PP_MASK
 	ld [wBattleMenuCurrentPP], a
-; print TYPE/<type> and <curPP>/<maxPP>
-	hlcoord 1, 9
-	ld de, TypeText
+
+	hlcoord 1, 11
+	ld de, MovePPText
 	call PlaceString
-	hlcoord 7, 11
-	ld [hl], '/'
-	hlcoord 5, 9
-	ld [hl], '/'
 	hlcoord 5, 11
 	ld de, wBattleMenuCurrentPP
 	lb bc, 1, 2
 	call PrintNumber
+	hlcoord 7, 11
+	ld [hl], '/'
 	hlcoord 8, 11
 	ld de, wMaxPP
 	lb bc, 1, 2
 	call PrintNumber
+
+	; Type and base power are taken directly from the battle move record.
 	call GetCurrentMove
-	hlcoord 2, 10
+	hlcoord 1, 8
 	predef PrintMoveType
-.moveDisabled
-	ld a, $1
+	hlcoord 1, 10
+	ld de, MovePowerText
+	call PlaceString
+	ld a, [wPlayerMovePower]
+	cp 2
+	jr nc, .numericPower
+	; Zero and one are placeholders for nonstandard damage/status moves.
+	hlcoord 8, 10
+	ld a, '-'
+	ld [hli], a
+	ld [hl], a
+	jr .category
+.numericPower
+	hlcoord 7, 10
+	ld de, wPlayerMovePower
+	lb bc, 1, 3
+	call PrintNumber
+.category
+	; Use the same per-move category table as the damage calculation.
+	ld a, [wPlayerSelectedMove]
+	ld e, a
+	farcall GetMoveCategory
+	ld a, e
+	add a
+	ld c, a
+	ld b, 0
+	ld hl, MoveCategoryNames
+	add hl, bc
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	hlcoord 1, 9
+	call PlaceString
+
+	ld a, 1
 	ldh [hAutoBGTransferEnabled], a
 	jp Delay3
 
+MoveInfoText:
+	db "MOVE INFO@"
 DisabledText:
-	db "disabled!@"
+	db "DISABLED!@"
+MovePPText:
+	db "PP@"
+MovePowerText:
+	db "POWER@"
 
-TypeText:
-	db "TYPE@"
+MoveCategoryNames:
+	dw .physical, .special, .status
+.physical db "PHYSICAL@"
+.special  db "SPECIAL@"
+.status   db "STATUS@"
 
 SelectEnemyMove:
 	ld a, [wLinkState]

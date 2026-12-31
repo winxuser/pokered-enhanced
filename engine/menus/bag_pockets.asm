@@ -249,7 +249,7 @@ DrawBagPocketHeading::
 	lb bc, LEADING_ZEROES | 1, 2
 	call PrintNumber
 	hlcoord 16, 3
-	ld [hl], "/"
+	ld [hl], '/'
 	ld a, [wBagPocket]
 	call GetPocketCapacity
 	ld d, h
