@@ -379,3 +379,6 @@ VictreebelPicBack::    INCBIN "gfx/pokemon/back/victreebelb.pic"
 FossilKabutopsPic::   INCBIN "gfx/pokemon/front/fossilkabutops.pic"
 FossilAerodactylPic::  INCBIN "gfx/pokemon/front/fossilaerodactyl.pic"
 GhostPic::             INCBIN "gfx/battle/ghost.pic"
+
+SECTION "Alternate Sprite Table", ROMX
+INCLUDE "gfx/pokemon/vanilla/generated.asm"

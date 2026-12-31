@@ -6995,7 +6995,8 @@ LoadMonBackPic:
 	call ClearScreenArea
 	ld hl, wMonHBackSprite - wMonHeader
 	call UncompressMonSprite
-	call LoadBackSpriteUnzoomed
+	call GetDecodedPicDimensions
+	call LoadBackSpriteUnzoomed.sized
 	ld de, vBackPic
 	ld c, (2 * SPRITEBUFFERSIZE) / TILE_SIZE ; count of 16-byte chunks to be copied
 	ldh a, [hLoadedROMBank]
@@ -7004,6 +7005,7 @@ LoadMonBackPic:
 
 LoadBackSpriteUnzoomed:
 	ld a, $66
+.sized
 	ld de, vBackPic
 	push de
 	jp LoadUncompressedBackSprite

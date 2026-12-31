@@ -1,6 +1,9 @@
 # compiled objects
 *.o
 
+# generated alternate sprite manifest
+gfx/pokemon/vanilla/generated.asm
+
 # compiled graphics
 *.1bpp
 *.2bpp

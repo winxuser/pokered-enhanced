@@ -411,6 +411,8 @@ INCLUDE "engine/items/expanded_bag.asm"
 ; Empty sections reserve the remaining MBC3 banks without consuming space.
 ; The final bank forces RGBLINK to emit the full 2 MiB ROM.
 SECTION "bank34", ROMX
+INCLUDE "engine/gfx/alternate_sprites.asm"
+INCLUDE "engine/menus/sprite_options.asm"
 SECTION "bank35", ROMX
 SECTION "bank36", ROMX
 SECTION "bank37", ROMX

@@ -24,8 +24,10 @@ TradeAnimCommon:
 	push af
 	ldh a, [hSCX]
 	push af
-	xor a
+	ld a, [wOptions]
+	and 1 << BIT_VANILLA_SPRITES
 	ld [wOptions], a
+	xor a
 	ldh [hSCY], a
 	ldh [hSCX], a
 	push de

@@ -127,6 +127,11 @@ rgbdscheck.o: rgbdscheck.asm
 ifeq (,$(filter clean tidy tools,$(MAKECMDGOALS)))
 
 $(info $(shell $(MAKE) -C tools))
+# Regenerate the dependency list before scan_includes reads it.
+$(shell python3 tools/prepare_alternate_sprites.py)
+ifneq ($(.SHELLSTATUS),0)
+$(error Failed to prepare alternate Pokémon sprites)
+endif
 
 # The dep rules have to be explicit or else missing files won't be reported.
 # As a side effect, they're evaluated immediately instead of when the rule is invoked.

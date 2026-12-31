@@ -462,6 +462,9 @@ DisplayOptionMenu:
 	hlcoord 1, 13
 	ld de, SoundOptionText
 	call PlaceString
+	hlcoord 2, 15
+	ld de, OptionMenuNextPageText
+	call PlaceString
 	hlcoord 2, 16
 	ld de, OptionMenuCancelText
 	call PlaceString
@@ -487,6 +490,13 @@ DisplayOptionMenu:
 	call SetOptionsFromCursorPositions
 .getJoypadStateLoop
 	call JoypadLowSensitivity
+	ldh a, [hJoyPressed]
+	bit B_PAD_SELECT, a
+	jr z, .checkFiltered
+	farcall DisplaySpriteOptions
+	jr c, .exitMenu
+	jp DisplayOptionMenu
+.checkFiltered
 	ldh a, [hJoyFiltered]
 	ld b, a
 	and ~PAD_SELECT ; any key besides select pressed?
@@ -637,6 +647,9 @@ SoundOptionText:
 OptionMenuCancelText:
 	db "CANCEL@"
 
+OptionMenuNextPageText:
+	db "SELECT: PAGE 2@"
+
 ; sets the options variable according to the current placement of the menu cursors in the options menu
 SetOptionsFromCursorPositions:
 	ld hl, TextSpeedOptionData
@@ -682,6 +695,10 @@ SetOptionsFromCursorPositions:
 .stereo
 	ld a, SOUND_MODE_STEREO
 .soundReady
+	or d
+	ld d, a
+	ld a, [wOptions]
+	and 1 << BIT_VANILLA_SPRITES
 	or d
 	ld [wOptions], a
 	ret

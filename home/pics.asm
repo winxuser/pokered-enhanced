@@ -2,6 +2,18 @@
 ; assumes the corresponding mon header is already loaded
 ; hl contains offset to sprite pointer ($b for front or $d for back)
 UncompressMonSprite::
+	ld a, [wOptions]
+	bit BIT_VANILLA_SPRITES, a
+	jr z, .normal
+	push hl
+	homecall_sf GetAlternateMonPic
+	pop hl
+	jr nc, .normal
+	ld a, d
+	call UncompressSpriteData
+	scf ; alternate dimensions come from the compressed picture
+	ret
+.normal
 	ld bc, wMonHeader
 	add hl, bc
 	ld a, [hli]
@@ -20,13 +32,19 @@ UncompressMonSprite::
 .RecallBank
 	ld a, BANK(FossilKabutopsPic)
 .GotBank
-	jp UncompressSpriteData
+	call UncompressSpriteData
+	and a ; normal picture uses the existing header dimensions
+	ret
 
 ; de: destination location
 LoadMonFrontSprite::
 	push de
 	ld hl, wMonHFrontSprite - wMonHeader
 	call UncompressMonSprite
+	jr nc, .originalDimensions
+	call GetDecodedPicDimensions
+	jr LoadUncompressedBackSprite
+.originalDimensions
 	ld hl, wMonHSpriteDim
 	ld a, [hli]
 LoadUncompressedBackSprite::
@@ -84,6 +102,19 @@ LoadUncompressedSpriteData::
 	call AlignSpriteDataCentered    ; copy and align buffer 2 to 1 (containing the LSB of the 2bpp sprite)
 	pop de
 	jp InterlaceMergeSpriteBuffers
+
+; Compressed pictures store the actual dimensions in pixels after decoding.
+; Convert to the tile dimensions used by the centering routine.
+GetDecodedPicDimensions::
+	ld a, [wSpriteHeight]
+	add a
+	ld b, a
+	ld a, [wSpriteWidth]
+	rrca
+	rrca
+	rrca
+	or b
+	ret
 
 ; copies and aligns the sprite data properly inside the sprite buffer
 ; sprite buffers are 7*7 tiles in size, the loaded sprite is centered within this area

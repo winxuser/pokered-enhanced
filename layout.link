@@ -205,6 +205,7 @@ ROMX $33
 ; before allocating one of these banks for new code/data.
 ROMX $34
 	"bank34"
+	"Alternate Sprite Table"
 ROMX $35
 	"bank35"
 ROMX $36
