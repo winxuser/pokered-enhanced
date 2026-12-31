@@ -1794,7 +1794,7 @@ wOptions:: db
 
 wObtainedBadges:: flag_array NUM_BADGES
 
-wUnusedObtainedBadges:: db
+wSpriteOptions:: db ; formerly unused badge byte, saved with main data
 
 wLetterPrintingDelayFlags:: db
 

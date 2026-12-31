@@ -130,6 +130,8 @@ InitOptions:
 	ld [wLetterPrintingDelayFlags], a
 	ld a, TEXT_DELAY_MEDIUM
 	ld [wOptions], a
+	xor a
+	ld [wSpriteOptions], a
 	ret
 
 LinkMenu:
@@ -695,10 +697,6 @@ SetOptionsFromCursorPositions:
 .stereo
 	ld a, SOUND_MODE_STEREO
 .soundReady
-	or d
-	ld d, a
-	ld a, [wOptions]
-	and 1 << BIT_VANILLA_SPRITES
 	or d
 	ld [wOptions], a
 	ret

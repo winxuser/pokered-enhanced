@@ -2,8 +2,8 @@
 ; assumes the corresponding mon header is already loaded
 ; hl contains offset to sprite pointer ($b for front or $d for back)
 UncompressMonSprite::
-	ld a, [wOptions]
-	bit BIT_VANILLA_SPRITES, a
+	ld a, [wSpriteOptions]
+	and a
 	jr z, .normal
 	push hl
 	homecall_sf GetAlternateMonPic
