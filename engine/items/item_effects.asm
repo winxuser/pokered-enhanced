@@ -60,7 +60,7 @@ ItemUsePtrTable:
 	dw UnusableItem      ; DOME_FOSSIL
 	dw UnusableItem      ; HELIX_FOSSIL
 	dw UnusableItem      ; SECRET_KEY
-	dw UnusableItem      ; ITEM_2C
+	dw ItemUseRunningShoes ; RUNNING_SHOES
 	dw UnusableItem      ; BIKE_VOUCHER
 	dw ItemUseXAccuracy  ; X_ACCURACY
 	dw ItemUseEvoStone   ; LEAF_STONE
@@ -644,6 +644,17 @@ ItemUseTownMap:
 	and a
 	jp nz, ItemUseNotTime
 	farjp DisplayTownMap
+
+ItemUseRunningShoes:
+	ld a, [wIsInBattle]
+	and a
+	jp nz, ItemUseNotTime
+	ld hl, .Instructions
+	jp ItemUseFailed
+.Instructions
+	text "Hold B while"
+	line "moving to run!"
+	done
 
 ItemUseBicycle:
 	ld a, [wIsInBattle]

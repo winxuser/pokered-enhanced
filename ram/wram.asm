@@ -2081,7 +2081,11 @@ wObtainedHiddenCoinsFlags:: flag_array MAX_HIDDEN_COINS
 ; $02 = surfing
 wWalkBikeSurfState:: db
 
-	ds 10
+; Movement speed is latched for each complete tile.
+wPlayerStepSpeed:: db
+; Bike steps alternate between five, five and six delay frames.
+wBikeSpeedPhase:: db
+	ds 8
 
 wTownVisitedFlag:: flag_array NUM_CITY_MAPS
 

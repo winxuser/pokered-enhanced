@@ -8,6 +8,18 @@ RedsHouse1F_TextPointers:
 
 RedsHouse1FMomText:
 	text_asm
+	CheckEvent EVENT_GOT_RUNNING_SHOES
+	jr nz, .normalDialogue
+	lb bc, RUNNING_SHOES, 1
+	call GiveItem
+	ld hl, .ShoesBagFullText
+	jr nc, .printShoesText
+	SetEvent EVENT_GOT_RUNNING_SHOES
+	ld hl, .ReceivedShoesText
+.printShoesText
+	call PrintText
+	jr .done
+.normalDialogue
 	ld a, [wStatusFlags4]
 	bit BIT_GOT_STARTER, a
 	jr nz, .heal
@@ -18,6 +30,13 @@ RedsHouse1FMomText:
 	call RedsHouse1FMomHealScript
 .done
 	jp TextScriptEnd
+
+.ReceivedShoesText:
+	text_far _RedsHouse1FMomReceivedShoesText
+	text_end
+.ShoesBagFullText:
+	text_far _RedsHouse1FMomShoesBagFullText
+	text_end
 
 .WakeUpText:
 	text_far _RedsHouse1FMomWakeUpText

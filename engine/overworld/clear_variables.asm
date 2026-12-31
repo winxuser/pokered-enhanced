@@ -5,6 +5,8 @@ ClearVariablesOnEnterMap::
 	xor a
 	ldh [hAutoBGTransferEnabled], a
 	ld [wStepCounter], a
+	ld [wPlayerStepSpeed], a
+	ld [wBikeSpeedPhase], a
 	ld [wLoneAttackNo], a
 	ldh [hJoyPressed], a
 	ldh [hJoyReleased], a

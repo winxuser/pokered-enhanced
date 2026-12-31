@@ -35,3 +35,19 @@ _RedsHouse1FTVStandByMeMovieText::
 _RedsHouse1FTVWrongSideText::
 	text "Oops, wrong side."
 	done
+
+
+_RedsHouse1FMomReceivedShoesText::
+	text "MOM: I got you"
+	line "some RUN SHOES!"
+
+	para "Hold B as you"
+	line "move to run."
+	cont "Take care!"
+	done
+
+_RedsHouse1FMomShoesBagFullText::
+	text "MOM: Make room"
+	line "for my gift in"
+	cont "your BAG first."
+	done

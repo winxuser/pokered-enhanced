@@ -261,6 +261,7 @@ OverworldLoopLessDelay::
 	jp c, OverworldLoop
 
 .noCollision
+	call SetPlayerStepSpeed
 	ld a, $08
 	ld [wWalkCounter], a
 	jr .moveAhead2
@@ -276,15 +277,7 @@ OverworldLoopLessDelay::
 .moveAhead2
 	ld hl, wMiscFlags
 	res BIT_TURNING, [hl]
-	ld a, [wWalkBikeSurfState]
-	dec a ; riding a bike?
-	jr nz, .normalPlayerSpriteAdvancement
-	ld a, [wMovementFlags]
-	bit BIT_LEDGE_OR_FISHING, a
-	jr nz, .normalPlayerSpriteAdvancement
-	call DoBikeSpeedup
-.normalPlayerSpriteAdvancement
-	call AdvancePlayerSprite
+	call AdvancePlayerAtStepSpeed
 	ld a, [wWalkCounter]
 	and a
 	jp nz, CheckMapConnections ; it seems like this check will never succeed (the other place where CheckMapConnections is run works)
@@ -373,21 +366,69 @@ NewBattle::
 	and a
 	ret
 
-; function to make bikes twice as fast as walking
-DoBikeSpeedup::
-	ld a, [wNPCMovementScriptPointerTableNum]
+; Choose speed only after the collision check has accepted a tile.
+; One advance is two pixels; never advance past a tile boundary.
+SetPlayerStepSpeed::
+	ld a, 1
+	ld [wPlayerStepSpeed], a
+	call IsPlayerCharacterBeingControlledByGame
+	jr nz, .normal
+	ld a, [wMovementFlags]
+	and (1 << BIT_LEDGE_OR_FISHING) | (1 << BIT_SPINNING)
+	jr nz, .normal
+	ld a, [wWalkBikeSurfState]
 	and a
-	ret nz
+	jr z, .walking
+	dec a
+	jr nz, .normal ; surfing
 	ld a, [wCurMap]
-	cp ROUTE_17 ; Cycling Road
-	jr nz, .goFaster
+	cp ROUTE_17
+	jr nz, .bike
+	; Keep Cycling Road's original uphill/sideways resistance.
 	ldh a, [hJoyHeld]
 	and PAD_UP | PAD_LEFT | PAD_RIGHT
-	ret nz
-.goFaster
+	jr nz, .normal
+.bike
+	ld a, 3
+	ld [wPlayerStepSpeed], a
+	ld hl, wBikeSpeedPhase
+	inc [hl]
+	ld a, [hl]
+	cp 3
+	ret c
+	ld [hl], 0
+	ret
+.walking
+	ldh a, [hJoyHeld]
+	bit B_PAD_B, a
+	jr z, .normal
+	CheckEvent EVENT_GOT_RUNNING_SHOES
+	jr z, .normal
+	ld a, 2
+	ld [wPlayerStepSpeed], a
+.normal
+	xor a
+	ld [wBikeSpeedPhase], a
+	ret
+
+AdvancePlayerAtStepSpeed::
+	call AdvancePlayerSprite
+	ld a, [wWalkCounter]
+	and a
+	ret z
+	ld a, [wPlayerStepSpeed]
+	cp 2
+	ret c
+	call AdvancePlayerSprite
+	ld a, [wWalkCounter]
+	and a
+	ret z
+	ld a, [wPlayerStepSpeed]
+	cp 3
+	ret c
 	jp AdvancePlayerSprite
 
-; check if the player has stepped onto a warp after having not collided
+; Check for a warp after completing a step without a collision.
 CheckWarpsNoCollision::
 	ld a, [wNumberOfWarps]
 	and a
@@ -684,6 +725,18 @@ CheckMapConnections::
 	jp OverworldLoopLessDelay
 
 .didNotEnterConnectedMap
+	; Three bike updates consume 8 substeps in batches of 3, 3, 2.
+	; Shorten the last batch on two of every three tiles: 5+5+6
+	; delay frames cover three tiles instead of the walking pace of 48.
+	ld a, [wWalkCounter]
+	cp 2
+	jp nz, OverworldLoop
+	ld a, [wPlayerStepSpeed]
+	cp 3
+	jp nz, OverworldLoop
+	ld a, [wBikeSpeedPhase]
+	and a
+	jp nz, OverworldLoopLessDelay
 	jp OverworldLoop
 
 ; function to play a sound when changing maps
